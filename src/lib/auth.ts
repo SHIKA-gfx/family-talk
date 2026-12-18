@@ -73,14 +73,15 @@ export function getAvailableProviders() {
 }
 
 /**
- * Resolves user-supplied BYOK header first, then falls back to server env var.
+ * Gemini always uses the owner's server-side env key (always-on default).
  */
-export function resolveGeminiKey(req: Request): string {
-  const headerKey = req.headers.get("x-gemini-api-key")?.trim();
-  if (headerKey) return headerKey;
+export function resolveGeminiKey(): string {
   return process.env.GEMINI_API_KEY?.trim() || "";
 }
 
+/**
+ * OpenAI uses user-supplied BYOK header first, with optional server env fallback.
+ */
 export function resolveOpenAIKey(req: Request): string {
   const headerKey = req.headers.get("x-openai-api-key")?.trim();
   if (headerKey) return headerKey;

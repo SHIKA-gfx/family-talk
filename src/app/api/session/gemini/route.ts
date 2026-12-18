@@ -2,16 +2,16 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { consumeDailySessionQuota, isAuthenticated, resolveGeminiKey } from "@/lib/auth";
 
-export async function POST(req: Request) {
+export async function POST() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const apiKey = resolveGeminiKey(req);
+  const apiKey = resolveGeminiKey();
   if (!apiKey) {
     return NextResponse.json(
-      { error: "Gemini API 키가 입력되지 않았어요. 상단 🔑 키 설정에서 입력해 주세요." },
-      { status: 400 }
+      { error: "서버 환경변수(GEMINI_API_KEY)가 설정되지 않았습니다. Vercel 환경변수 또는 .env.local을 확인해 주세요." },
+      { status: 503 }
     );
   }
 

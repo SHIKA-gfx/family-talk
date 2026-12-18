@@ -2,24 +2,22 @@
 
 iPhone 17 Pro · iPhone Duo(폴더블)에서 부모님이 바로 사용할 수 있는 한·베·영 실시간 음성 통역 웹앱입니다.
 
-## 주요 기능
-- **단일 키 BYOK (Bring Your Own Key):** Gemini 또는 OpenAI 중 **원하는 API 키 1개만** 웹사이트에서 입력하면 즉시 모든 기능(실시간·버튼·약전파 폴백)이 동작합니다. 발급 사이트 바로가기 + 원탭 붙여넣기 + 연결 테스트 + 브라우저 자동 저장 지원.
-- **실시간 음성 통역 (Primary):** 한↔베·영 자동 감지 양방향 스트리밍 + 상태 반응형 Voice Orb.
-- **눌러서 통역 (PTT + 약전파 HTTP 폴백):** 시끄러운 야시장·식당용 Tap-to-Talk 2버튼.
-- **오프라인 3층 생존 스위트:** 네트워크 자동 감지, 나트랑 필수 회화 40+(한글 발음), 조합형 주문 빌더, VND↔KRW 환산·흥정 카드, 즐겨찾기(★)·과거 번역 통합 검색.
-- **iPhone Duo 특화 대면 분할 (`🔄 마주보기`):** 180° 마주보기 ↔ 0° 나란히 전환 + 현지어 상태 안내.
-- **Papago·Apple Translate UX:** `[🔊 다시 듣기]` 2단계 속도(1회 보통 → 2회 🐢 느리게), `44~56px` 크게 보기 모달, 어르신 큰 글씨 모드.
+## 엔진 구성
+- **Google Gemini (기본 상시 엔진):** Vercel 환경변수(`GEMINI_API_KEY`)에 한 번만 등록해 두면 가족 모두 별도 키 입력 없이 즉시 실시간·버튼 통역 및 다시 듣기 TTS를 사용할 수 있습니다.
+- **OpenAI / ChatGPT (선택 BYOK 엔진):** ChatGPT 엔진을 원할 때만 앱 상단 `OpenAI` 또는 `🔑` 버튼에서 OpenAI API 키를 입력해 사용합니다. (OpenAI 발급 사이트 바로가기 · 붙여넣기 · 연결 테스트 · 브라우저 자동 저장 지원)
 
-## 초간단 배포 (Vercel — 환경변수 없이 0-Config 배포 가능!)
-1. 이 폴더를 GitHub 저장소에 push
-2. [Vercel](https://vercel.com)에서 저장소 import → **환경변수 없이 바로 Deploy** 가능!
-   - *(가족 전용 PIN 잠금을 원할 때만 `FAMILY_PIN`, `AUTH_SECRET`을 Vercel Environment Variables에 추가)*
-3. 배포된 HTTPS URL을 iPhone 17 Pro / iPhone Duo의 Safari로 접속
-4. 첫 화면의 **AI API 키 설정**에서 Google AI Studio 또는 OpenAI 링크를 눌러 키 복사 → 붙여넣기 → 저장
+## Vercel 배포 및 iPhone 17 Pro 테스트 방법
+1. 이 폴더를 GitHub 비공개 저장소에 push
+2. [Vercel](https://vercel.com)에서 저장소 import → **Environment Variables**에 아래 입력 후 Deploy:
+   - `GEMINI_API_KEY`: 본인 Google AI Studio API 키 *(필수 — 기본 상시 엔진)*
+   - `FAMILY_PIN`, `AUTH_SECRET`: 가족 4자리 비밀번호 *(권장 — 외부인 사용 방지; 단독 테스트 시 비워도 동작)*
+3. 배포된 HTTPS URL을 iPhone 17 Pro Safari로 접속 → 별도 키 입력 없이 바로 Gemini 실시간 통역 테스트
+4. ChatGPT로도 비교해 보고 싶다면 상단 **`OpenAI`** 버튼 탭 → OpenAI 키 붙여넣기 → 즉시 전환
 5. Safari 하단 **공유 → 홈 화면에 추가**로 앱처럼 설치
 
 ## 로컬 개발 실행
 ```powershell
+Copy-Item .env.example .env.local
+# .env.local에 GEMINI_API_KEY 입력
 npm run dev
 ```
-`http://localhost:3000` 접속 후 웹사이트에서 바로 API 키를 입력해 테스트할 수 있습니다.

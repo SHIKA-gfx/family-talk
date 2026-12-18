@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const apiKey = resolveGeminiKey(req);
+  const apiKey = resolveGeminiKey();
   if (!apiKey) {
     return NextResponse.json({ error: "TTS fallback required" }, { status: 503 });
   }

@@ -36,7 +36,7 @@ import type {
 } from "@/lib/providers/types";
 import type { ForeignLanguage, SpeechRate } from "@/lib/prompts";
 import { AudioWaveform } from "./AudioWaveform";
-import { ApiKeyModal, type StoredApiKeys } from "./ApiKeyModal";
+import { ApiKeyModal } from "./ApiKeyModal";
 import { FaceToFaceView } from "./FaceToFaceView";
 import { FullscreenModal } from "./FullscreenModal";
 import { HeroCard } from "./HeroCard";
@@ -71,13 +71,13 @@ export function TranslatorApp({
 }: TranslatorAppProps) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [serverProviders, setServerProviders] = useState(initialAvailableProviders);
-  const [userKeys, setUserKeys] = useState<StoredApiKeys>({ gemini: "", openai: "" });
+  const [userOpenAIKey, setUserOpenAIKey] = useState("");
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
 
   const availableProviders = {
-    gemini: Boolean(userKeys.gemini.trim()) || serverProviders.gemini,
-    openai: Boolean(userKeys.openai.trim()) || serverProviders.openai,
+    gemini: serverProviders.gemini,
+    openai: Boolean(userOpenAIKey.trim()) || serverProviders.openai,
   };
 
   const [provider, setProvider] = useState<EngineProvider>(() =>
@@ -194,29 +194,24 @@ export function TranslatorApp({
       }
 
       const rawKeys = localStorage.getItem(API_KEYS_STORAGE_KEY);
-      let loadedKeys: StoredApiKeys = { gemini: "", openai: "" };
+      let loadedOpenAI = "";
       if (rawKeys) {
-        const parsed = JSON.parse(rawKeys) as Partial<StoredApiKeys>;
-        loadedKeys = {
-          gemini: typeof parsed.gemini === "string" ? parsed.gemini : "",
-          openai: typeof parsed.openai === "string" ? parsed.openai : "",
-        };
-        setUserKeys(loadedKeys);
+        const parsed = JSON.parse(rawKeys) as { openai?: string };
+        loadedOpenAI = typeof parsed.openai === "string" ? parsed.openai : "";
+        setUserOpenAIKey(loadedOpenAI);
       }
 
-      const hasGemini = Boolean(loadedKeys.gemini.trim()) || initialAvailableProviders.gemini;
-      const hasOpenAI = Boolean(loadedKeys.openai.trim()) || initialAvailableProviders.openai;
+      const hasGemini = initialAvailableProviders.gemini;
+      const hasOpenAI = Boolean(loadedOpenAI.trim()) || initialAvailableProviders.openai;
       if (!hasGemini && hasOpenAI) {
         setProvider("openai");
-      } else if (hasGemini) {
+      } else {
         setProvider("gemini");
-      } else if (initialAuthenticated && navigator.onLine) {
-        setApiKeyModalOpen(true);
       }
     } catch {
       // Ignore storage read errors
     }
-  }, [initialAuthenticated, initialAvailableProviders.gemini, initialAvailableProviders.openai]);
+  }, [initialAvailableProviders.gemini, initialAvailableProviders.openai]);
 
   useEffect(() => {
     try {
@@ -382,7 +377,7 @@ export function TranslatorApp({
           speechRate,
           openaiQuality,
           directionHint,
-          apiKey: targetProvider === "gemini" ? userKeys.gemini : userKeys.openai,
+          apiKey: targetProvider === "openai" ? userOpenAIKey : undefined,
         },
         {
           onTranscriptUpdate: handleTranscriptUpdate,
@@ -400,7 +395,7 @@ export function TranslatorApp({
       await requestWakeLock();
       return adapter;
     },
-    [foreignLang, speechRate, openaiQuality, userKeys.gemini, userKeys.openai, handleTranscriptUpdate, requestWakeLock]
+    [foreignLang, speechRate, openaiQuality, userOpenAIKey, handleTranscriptUpdate, requestWakeLock]
   );
 
   const handleToggleRealtime = async () => {
@@ -419,8 +414,14 @@ export function TranslatorApp({
     }
 
     if (!availableProviders[provider]) {
-      setApiKeyModalOpen(true);
-      showToast("먼저 사용할 AI API 키(Gemini 또는 OpenAI 중 1개)를 입력해 주세요.");
+      if (provider === "openai") {
+        setApiKeyModalOpen(true);
+        showToast("ChatGPT를 쓰려면 OpenAI API 키를 입력해 주세요.");
+      } else {
+        setErrorBanner(
+          "서버에 GEMINI_API_KEY가 아직 설정되지 않았어요. Vercel 환경변수(또는 .env.local)에 GEMINI_API_KEY를 입력해 주세요."
+        );
+      }
       return;
     }
 
@@ -462,8 +463,7 @@ export function TranslatorApp({
             direction,
             speechRate,
             provider,
-            geminiApiKey: userKeys.gemini,
-            openaiApiKey: userKeys.openai,
+            openaiApiKey: userOpenAIKey,
           });
           setState("idle");
           if (!result) {
@@ -496,8 +496,9 @@ export function TranslatorApp({
     try {
       if (useHttpTurnFallback) {
         if (!availableProviders.gemini && !availableProviders.openai) {
-          setApiKeyModalOpen(true);
-          showToast("먼저 사용할 AI API 키를 입력해 주세요.");
+          setErrorBanner(
+            "서버에 GEMINI_API_KEY를 설정하거나, 상단 🔑에서 OpenAI API 키를 입력해 주세요."
+          );
           return;
         }
         stream = await acquireMicStream();
@@ -511,8 +512,12 @@ export function TranslatorApp({
       }
 
       if (!availableProviders[provider]) {
-        setApiKeyModalOpen(true);
-        showToast("먼저 사용할 AI API 키를 입력해 주세요.");
+        if (provider === "openai") {
+          setApiKeyModalOpen(true);
+          showToast("ChatGPT를 쓰려면 OpenAI API 키를 입력해 주세요.");
+        } else {
+          setErrorBanner("서버에 GEMINI_API_KEY가 설정되지 않았습니다.");
+        }
         return;
       }
 
@@ -603,13 +608,9 @@ export function TranslatorApp({
 
     setReplayingId(params.id);
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (userKeys.gemini.trim()) {
-        headers["x-gemini-api-key"] = userKeys.gemini.trim();
-      }
       const res = await fetch("/api/translate/tts", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: params.text, speechRate: effectiveRate }),
       });
       if (!res.ok) throw new Error("fallback");
@@ -648,8 +649,14 @@ export function TranslatorApp({
   const handleProviderChange = async (next: EngineProvider) => {
     if (next === provider && availableProviders[next]) return;
     if (!availableProviders[next]) {
-      setApiKeyModalOpen(true);
-      showToast(`${next === "gemini" ? "Gemini" : "OpenAI"} API 키를 입력하면 바로 쓸 수 있어요.`);
+      if (next === "openai") {
+        setApiKeyModalOpen(true);
+        showToast("OpenAI API 키를 입력하면 바로 ChatGPT로 전환돼요.");
+      } else {
+        setErrorBanner(
+          "서버에 GEMINI_API_KEY가 설정되지 않았어요. Vercel 환경변수에 GEMINI_API_KEY를 입력해 주세요."
+        );
+      }
       return;
     }
     const wasRunningRealtime = isSessionActive && activeTab === "realtime";
@@ -706,31 +713,20 @@ export function TranslatorApp({
     setReplayingId(null);
   };
 
-  const handleSaveApiKeys = async (nextKeys: StoredApiKeys) => {
+  const handleSaveOpenAIKey = async (nextKey: string) => {
     await stopAllSessions(true);
-    setUserKeys(nextKeys);
+    setUserOpenAIKey(nextKey);
     try {
-      localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(nextKeys));
+      localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify({ openai: nextKey }));
     } catch {}
 
-    const nextHasGemini = Boolean(nextKeys.gemini.trim()) || serverProviders.gemini;
-    const nextHasOpenAI = Boolean(nextKeys.openai.trim()) || serverProviders.openai;
-
-    if (nextHasGemini && !nextHasOpenAI) {
-      setProvider("gemini");
-    } else if (!nextHasGemini && nextHasOpenAI) {
-      setProvider("openai");
-    } else if (nextHasGemini && provider === "openai" && !nextKeys.openai.trim() && nextKeys.gemini.trim()) {
-      setProvider("gemini");
-    } else if (nextHasOpenAI && provider === "gemini" && !nextKeys.gemini.trim() && nextKeys.openai.trim()) {
-      setProvider("openai");
-    }
-
     setErrorBanner(null);
-    if (nextHasGemini || nextHasOpenAI) {
-      showToast("API 키를 브라우저에 저장했어요! 바로 통역할 수 있어요.");
+    if (nextKey) {
+      setProvider("openai");
+      showToast("OpenAI 키를 저장하고 ChatGPT 엔진으로 전환했어요!");
     } else {
-      showToast("저장된 API 키를 삭제했어요.");
+      setProvider("gemini");
+      showToast("OpenAI 키를 삭제하고 기본 Gemini 엔진으로 돌아왔어요.");
     }
   };
 
@@ -739,13 +735,10 @@ export function TranslatorApp({
       <PinGate
         onSuccess={(avail) => {
           setServerProviders(avail);
-          const hasGem = Boolean(userKeys.gemini.trim()) || avail.gemini;
-          const hasOai = Boolean(userKeys.openai.trim()) || avail.openai;
+          const hasGem = avail.gemini;
+          const hasOai = Boolean(userOpenAIKey.trim()) || avail.openai;
           setProvider(hasGem || !hasOai ? "gemini" : "openai");
           setAuthenticated(true);
-          if (!hasGem && !hasOai && !isOffline) {
-            setApiKeyModalOpen(true);
-          }
         }}
       />
     );
@@ -1278,13 +1271,13 @@ export function TranslatorApp({
         onClose={() => setSettingsOpen(false)}
       />
 
-      {/* BYOK API Key Setup Modal */}
+      {/* OpenAI (ChatGPT) Optional BYOK Modal */}
       <ApiKeyModal
         open={apiKeyModalOpen}
-        initialKeys={userKeys}
-        serverHasKeys={serverProviders}
-        onSave={(keys) => void handleSaveApiKeys(keys)}
-        onUseOfflineOnly={() => setActiveTab("offline")}
+        initialOpenAIKey={userOpenAIKey}
+        serverHasGemini={serverProviders.gemini}
+        serverHasOpenAI={serverProviders.openai}
+        onSaveOpenAIKey={(key) => void handleSaveOpenAIKey(key)}
         onClose={() => setApiKeyModalOpen(false)}
       />
     </div>

@@ -202,7 +202,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const geminiKey = resolveGeminiKey(req);
+  const geminiKey = resolveGeminiKey();
   const openaiKey = resolveOpenAIKey(req);
   if (!geminiKey && !openaiKey) {
     return NextResponse.json(

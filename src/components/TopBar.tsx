@@ -27,7 +27,7 @@ export function TopBar({
   onApiKeyOpen,
   onSettingsOpen,
 }: TopBarProps) {
-  const hasAnyKey = availableProviders.gemini || availableProviders.openai;
+  const hasOpenAI = availableProviders.openai;
 
   return (
     <header className="w-full safe-top px-3 pb-2.5 border-b liquid-glass sticky top-0 z-30">
@@ -91,16 +91,15 @@ export function TopBar({
           <button
             type="button"
             onClick={onApiKeyOpen}
-            aria-label="API 키 설정"
-            title="API 키 입력 및 관리"
+            aria-label="OpenAI API 키 설정"
+            title="ChatGPT (OpenAI) API 키 설정"
             className={`h-9 px-2.5 rounded-full border font-extrabold text-xs flex items-center gap-1 active:scale-95 transition-transform shadow-xs ${
-              hasAnyKey
-                ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
-                : "bg-[var(--ko-accent)] border-transparent text-white animate-pulse"
+              hasOpenAI
+                ? "bg-[var(--fx-tint)] border-[var(--fx-border)] text-[var(--fx-accent)]"
+                : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]"
             }`}
           >
             <KeyRound className="w-4 h-4" />
-            {!hasAnyKey && <span>키 입력</span>}
           </button>
 
           <button

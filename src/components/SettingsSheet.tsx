@@ -77,17 +77,17 @@ export function SettingsSheet({
             className="w-full p-4 rounded-[22px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform"
           >
             <div className="flex items-start gap-3">
-              <KeyRound className="w-5 h-5 text-[var(--ko-accent)] shrink-0 mt-0.5" />
+              <KeyRound className="w-5 h-5 text-[var(--fx-accent)] shrink-0 mt-0.5" />
               <div>
-                <p className="text-base font-extrabold">AI API 키 관리 (브라우저 저장)</p>
+                <p className="text-base font-extrabold">ChatGPT (OpenAI) 키 설정</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Gemini: {availableProviders.gemini ? "연결됨 ✓" : "미입력"} · OpenAI:{" "}
-                  {availableProviders.openai ? "연결됨 ✓" : "미입력"}
+                  Gemini: {availableProviders.gemini ? "기본 상시 연결 ✓" : "환경변수 필요"} · OpenAI:{" "}
+                  {availableProviders.openai ? "키 등록됨 ✓" : "선택 입력"}
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1.5 rounded-full bg-[var(--ko-accent)] text-white text-xs font-extrabold shrink-0">
-              입력·변경
+            <span className="px-3 py-1.5 rounded-full bg-[var(--fx-accent)] text-white text-xs font-extrabold shrink-0">
+              {availableProviders.openai ? "변경" : "입력"}
             </span>
           </button>
 
