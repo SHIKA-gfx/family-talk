@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-talk-shell-v1';
+const CACHE_NAME = 'family-talk-shell-v2';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon.svg', '/pcm-processor.js'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,33 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;
   }
+
+  // Network-first for HTML navigation, cache-first for static Next.js chunks so offline mode always opens cleanly
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((r) => r || caches.match('/')))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.match(event.request).then((cached) => {
+      const networkFetch = fetch(event.request)
+        .then((res) => {
+          if (res.ok && url.origin === self.location.origin) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });

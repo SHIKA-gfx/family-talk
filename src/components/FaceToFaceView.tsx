@@ -1,9 +1,10 @@
 "use client";
 
-import { Mic, Square, Volume2, X } from "lucide-react";
+import { useState } from "react";
+import { RotateCw, Square, Volume2, X } from "lucide-react";
 import type { EngineProvider, TranscriptItem, TranslatorState } from "@/lib/providers/types";
 import type { ForeignLanguage } from "@/lib/prompts";
-import { AudioWaveform } from "./AudioWaveform";
+import { VoiceOrb } from "./VoiceOrb";
 
 interface FaceToFaceViewProps {
   latestItem: TranscriptItem | null;
@@ -29,7 +30,7 @@ function getForeignStatus(state: TranslatorState, lang: ForeignLanguage): string
       case "speaking":
         return "Đang phát âm thanh...";
       default:
-        return "Chạm nút để bắt đầu phiên dịch";
+        return "Chạm nút giữa để bắt đầu";
     }
   }
   switch (state) {
@@ -42,7 +43,7 @@ function getForeignStatus(state: TranslatorState, lang: ForeignLanguage): string
     case "speaking":
       return "Speaking...";
     default:
-      return "Tap start to translate";
+      return "Tap center button to begin";
   }
 }
 
@@ -57,7 +58,7 @@ function getKoreanStatus(state: TranslatorState): string {
     case "speaking":
       return "통역 음성 재생 중";
     default:
-      return "가운데 버튼을 눌러 통역을 시작하세요";
+      return "가운데 오브를 눌러 통역을 시작하세요";
   }
 }
 
@@ -72,6 +73,8 @@ export function FaceToFaceView({
   onReplay,
   onClose,
 }: FaceToFaceViewProps) {
+  // Apple Translate pattern: toggle between Face-to-Face (180° inverted) and Side-by-Side (0° upright)
+  const [invertedTop, setInvertedTop] = useState(true);
   const isActive = state !== "idle" && state !== "error";
 
   const foreignDisplay = latestItem
@@ -88,10 +91,14 @@ export function FaceToFaceView({
 
   return (
     <div className="fixed inset-0 z-40 grid grid-rows-[1fr_auto_1fr] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Top Half (180° rotated for local speaker — ideal for iPhone Duo 7.6" unfolded / tent mode) */}
-      <section className="rotate-180 flex flex-col justify-between p-5 sm:p-8 safe-bottom bg-[var(--fx-tint)] border-t border-[var(--fx-border)] overflow-y-auto">
+      {/* Top Half — Local Speaker View (180° rotated by default, toggleable to 0° for side-by-side seating) */}
+      <section
+        className={`flex flex-col justify-between p-5 sm:p-8 safe-bottom bg-[var(--fx-tint)] overflow-y-auto transition-transform duration-300 ${
+          invertedTop ? "rotate-180" : "safe-top"
+        }`}
+      >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm sm:text-base font-bold text-[var(--fx-accent)]">
+          <span className="text-sm sm:text-base font-extrabold px-3 py-1 rounded-full bg-[var(--bg-surface)] text-[var(--fx-accent)] shadow-xs">
             {getForeignStatus(state, foreignLang)}
           </span>
           {latestItem && foreignDisplay && (
@@ -99,7 +106,7 @@ export function FaceToFaceView({
               type="button"
               onClick={() => onReplay(latestItem)}
               aria-label="Replay foreign text"
-              className="w-11 h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--fx-border)] flex items-center justify-center active:scale-95"
+              className="w-11 h-11 rounded-full bg-[var(--bg-surface)] border border-[var(--fx-border)] flex items-center justify-center active:scale-90 shadow-xs"
             >
               <Volume2 className="w-5 h-5 text-[var(--fx-accent)]" />
             </button>
@@ -107,60 +114,81 @@ export function FaceToFaceView({
         </div>
 
         <div className="my-auto py-3">
-          <p className="vi-safe font-extrabold text-[clamp(24px,5.2vw,42px)] text-[var(--text-primary)]">
-            {foreignDisplay || (foreignLang === "vi" ? "Xin chào! Tôi là máy phiên dịch." : "Hello! Ready to translate.")}
+          <p className="vi-safe font-extrabold text-[clamp(24px,5.4vw,44px)] text-[var(--text-primary)] tracking-tight">
+            {foreignDisplay ||
+              (foreignLang === "vi"
+                ? "Xin chào! Tôi là máy phiên dịch."
+                : "Hello! Ready to translate.")}
           </p>
         </div>
 
-        <div className="text-xs font-semibold text-[var(--text-secondary)]">
+        <div className="text-xs font-extrabold text-[var(--fx-accent)] opacity-80">
           {foreignLang === "vi" ? "🇻🇳 Tiếng Việt" : "🇺🇸 English"}
         </div>
       </section>
 
-      {/* Center Slim Control Strip */}
-      <div className="px-3 py-2.5 bg-[var(--bg-surface)] border-y-2 border-[var(--border-subtle)] flex items-center justify-between gap-2 shadow-sm">
-        <span className="text-xs font-extrabold px-2 py-1 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)] uppercase">
-          {provider}
-        </span>
+      {/* Center Floating Liquid Glass Control Strip */}
+      <div className="px-3 py-2.5 liquid-glass border-y flex items-center justify-between gap-2 shadow-md z-10">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setInvertedTop((v) => !v)}
+            className="h-10 px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-extrabold flex items-center gap-1.5 active:scale-95"
+            title="상단 화면 회전 전환 (마주보기 ↔ 나란히)"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-[var(--ko-accent)]" />
+            <span>{invertedTop ? "마주보기" : "나란히"}</span>
+          </button>
+          <span className="hidden sm:inline text-xs font-extrabold px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] uppercase">
+            {provider}
+          </span>
+        </div>
 
-        <div className="flex items-center gap-3">
+        {/* Center Voice Orb / Stop Pill */}
+        <div className="flex items-center gap-2.5">
+          <VoiceOrb
+            state={state}
+            level={audioLevel}
+            size="sm"
+            onClick={onToggleRealtime}
+            ariaLabel={isActive ? "통역 정지" : "실시간 통역 시작"}
+          />
           <button
             type="button"
             onClick={onToggleRealtime}
-            className="h-12 px-5 rounded-2xl font-extrabold text-base text-white flex items-center gap-2 shadow-md active:scale-95 transition-transform"
+            className="h-11 px-4 rounded-full font-extrabold text-sm text-white flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
             style={{
               backgroundColor: isActive ? "var(--state-danger)" : "var(--ko-accent)",
             }}
           >
-            {isActive ? <Square className="w-4 h-4 fill-current" /> : <Mic className="w-5 h-5" />}
-            <span>{isActive ? "정지" : "실시간 시작"}</span>
+            {isActive && <Square className="w-3.5 h-3.5 fill-current" />}
+            <span>{isActive ? "멈추기" : "실시간 시작"}</span>
           </button>
-          {isActive && <AudioWaveform level={audioLevel} active={state === "listening"} />}
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onForeignLangToggle}
-            className="h-10 px-2.5 rounded-xl bg-[var(--fx-tint)] border border-[var(--fx-border)] text-sm font-bold text-[var(--fx-accent)]"
+            className="h-10 px-3 rounded-full bg-[var(--fx-tint)] border border-[var(--fx-border)] text-xs font-extrabold text-[var(--fx-accent)]"
           >
             {foreignLang === "vi" ? "🇻🇳 베" : "🇺🇸 영"}
           </button>
           <button
             type="button"
             onClick={onClose}
-            aria-label="마주보기 닫기"
-            className="h-10 w-10 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center"
+            aria-label="대면 모드 닫기"
+            className="h-10 w-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center active:scale-90"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      {/* Bottom Half (upright for Korean parents) */}
+      {/* Bottom Half — Korean Parents View */}
       <section className="flex flex-col justify-between p-5 sm:p-8 safe-bottom bg-[var(--ko-tint)] overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm sm:text-base font-bold text-[var(--ko-accent)]">
+          <span className="text-sm sm:text-base font-extrabold px-3 py-1 rounded-full bg-[var(--bg-surface)] text-[var(--ko-accent)] shadow-xs">
             {getKoreanStatus(state)}
           </span>
           {latestItem && koreanDisplay && (
@@ -168,7 +196,7 @@ export function FaceToFaceView({
               type="button"
               onClick={() => onReplay(latestItem)}
               aria-label="다시 듣기"
-              className="w-11 h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--ko-border)] flex items-center justify-center active:scale-95"
+              className="w-11 h-11 rounded-full bg-[var(--bg-surface)] border border-[var(--ko-border)] flex items-center justify-center active:scale-90 shadow-xs"
             >
               <Volume2 className="w-5 h-5 text-[var(--ko-accent)]" />
             </button>
@@ -176,12 +204,12 @@ export function FaceToFaceView({
         </div>
 
         <div className="my-auto py-3">
-          <p className="vi-safe font-extrabold text-[clamp(24px,5.2vw,42px)] text-[var(--text-primary)]">
-            {koreanDisplay || "가운데 파란 버튼을 누르고 말씀하시면 여기에 크게 표시됩니다."}
+          <p className="vi-safe font-extrabold text-[clamp(24px,5.4vw,44px)] text-[var(--text-primary)] tracking-tight">
+            {koreanDisplay || "가운데 버튼을 누르고 편하게 말씀하시면 여기에 크게 표시됩니다."}
           </p>
         </div>
 
-        <div className="text-xs font-semibold text-[var(--text-secondary)]">🇰🇷 한국어</div>
+        <div className="text-xs font-extrabold text-[var(--ko-accent)] opacity-80">🇰🇷 한국어</div>
       </section>
     </div>
   );

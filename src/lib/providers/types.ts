@@ -14,7 +14,8 @@ export interface TranscriptItem {
   sourceText: string;
   translatedText: string;
   timestamp: number;
-  provider: EngineProvider | "http-fallback";
+  provider: EngineProvider | "http-fallback" | "offline";
+  pronunciation?: string;
   audioBase64?: string;
   audioMimeType?: string;
 }

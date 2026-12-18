@@ -1,45 +1,71 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #faf9f6;
+  /* Warm Ceramic Light Palette — Nha Trang Sunny High-Contrast */
+  --bg-canvas: #f7f5f0;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f0ec;
-  --border-subtle: #e5e2da;
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
+  --bg-subtle: #efece5;
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(17, 24, 39, 0.08);
+  --border-subtle: #e5e0d5;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  /* Semantic Speaker Colors (Colorblind-Safe Blue vs Terracotta) */
   --ko-accent: #1d4ed8;
-  --ko-tint: #eff6ff;
+  --ko-accent-deep: #1e40af;
+  --ko-tint: #f0f6ff;
   --ko-border: #bfdbfe;
+
   --fx-accent: #c2410c;
-  --fx-tint: #fff7ed;
+  --fx-accent-deep: #9a3412;
+  --fx-tint: #fff6ed;
   --fx-border: #fed7aa;
+
+  /* Live AI States */
   --state-live: #059669;
   --state-live-tint: #ecfdf5;
   --state-speaking: #4f46e5;
   --state-speaking-tint: #eef2ff;
   --state-danger: #dc2626;
   --state-danger-tint: #fef2f2;
+  --state-gold: #d97706;
+
+  /* Elevation */
+  --shadow-card: 0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
+  --shadow-dock: 0 -8px 28px -10px rgba(15, 23, 42, 0.1);
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #0f172a;
-  --bg-surface: #1e293b;
-  --bg-subtle: #172033;
-  --border-subtle: #334155;
+  --bg-canvas: #090e1a;
+  --bg-surface: #131b2e;
+  --bg-subtle: #1c263d;
+  --glass-bg: rgba(19, 27, 46, 0.82);
+  --glass-border: rgba(248, 250, 252, 0.1);
+  --border-subtle: #26334f;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
+
   --ko-accent: #3b82f6;
-  --ko-tint: #172554;
-  --ko-border: #1e40af;
-  --fx-accent: #ea580c;
-  --fx-tint: #431407;
-  --fx-border: #9a3412;
+  --ko-accent-deep: #2563eb;
+  --ko-tint: #132245;
+  --ko-border: #1e3a8a;
+
+  --fx-accent: #f97316;
+  --fx-accent-deep: #ea580c;
+  --fx-tint: #33190a;
+  --fx-border: #7c2d12;
+
   --state-live: #10b981;
-  --state-live-tint: #064e3b;
-  --state-speaking: #6366f1;
+  --state-live-tint: #052e23;
+  --state-speaking: #818cf8;
   --state-speaking-tint: #1e1b4b;
-  --state-danger: #ef4444;
-  --state-danger-tint: #450a0a;
+  --state-danger: #f87171;
+  --state-danger-tint: #3f0e13;
+  --state-gold: #f59e0b;
+
+  --shadow-card: 0 14px 36px -12px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-dock: 0 -10px 32px -10px rgba(0, 0, 0, 0.55);
 }
 
 html,
@@ -56,35 +82,106 @@ body {
   touch-action: manipulation;
 }
 
+/* Subtle Coastal Ambient Mesh — adds depth without hurting text contrast */
+.coastal-mesh {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 12% 8%, color-mix(in srgb, var(--ko-accent) 9%, transparent) 0px, transparent 48%),
+    radial-gradient(at 88% 14%, color-mix(in srgb, var(--fx-accent) 8%, transparent) 0px, transparent 45%),
+    radial-gradient(at 50% 96%, color-mix(in srgb, var(--state-live) 6%, transparent) 0px, transparent 45%);
+}
+
+/* Responsible Liquid Glass for floating chrome */
+.liquid-glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-color: var(--glass-border);
+}
+
+/* Ceramic Opaque Elevation for high-contrast reading cards */
+.ceramic-card {
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
 .vi-safe {
   line-height: 1.48;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .safe-top {
-  padding-top: max(env(safe-area-inset-top), 8px);
+  padding-top: max(env(safe-area-inset-top), 10px);
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+  padding-bottom: max(env(safe-area-inset-bottom), 14px);
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Organic Voice Orb & Ripple Animations */
+@keyframes orb-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes orb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pulse-ring {
   0% {
-    transform: scale(0.96);
-    opacity: 0.7;
+    transform: scale(0.92);
+    opacity: 0.65;
   }
-  70% {
-    transform: scale(1.06);
+  75% {
+    transform: scale(1.22);
     opacity: 0;
   }
   100% {
-    transform: scale(1.06);
+    transform: scale(1.22);
     opacity: 0;
   }
 }
 
+.animate-orb-breathe {
+  animation: orb-breathe 3.6s ease-in-out infinite;
+}
+
+.animate-orb-spin {
+  animation: orb-spin 2.2s linear infinite;
+}
+
 .animate-pulse-ring {
-  animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  animation: pulse-ring 1.7s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orb-breathe,
+  .animate-orb-spin,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
 }

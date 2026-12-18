@@ -1,13 +1,17 @@
 "use client";
 
-import { Maximize2, Volume2 } from "lucide-react";
+import { Maximize2, Star, Volume2 } from "lucide-react";
 import type { TranscriptItem } from "@/lib/providers/types";
 
 interface HeroCardProps {
   item: TranscriptItem;
+  largeText: boolean;
   replayingId: string | null;
+  slowHintId: string | null;
+  isFavorite: boolean;
   onReplay: (item: TranscriptItem) => void;
   onExpand: (item: TranscriptItem) => void;
+  onToggleFavorite: (item: TranscriptItem) => void;
 }
 
 const LANG_LABEL: Record<"ko" | "vi" | "en", string> = {
@@ -17,76 +21,144 @@ const LANG_LABEL: Record<"ko" | "vi" | "en", string> = {
 };
 
 const PROVIDER_LABEL: Record<TranscriptItem["provider"], string> = {
-  gemini: "Gemini",
-  openai: "OpenAI",
-  "http-fallback": "안전모드",
+  gemini: "✦ Gemini",
+  openai: "⚡ OpenAI",
+  "http-fallback": "약전파 안전모드",
+  offline: "오프라인",
 };
 
-export function HeroCard({ item, replayingId, onReplay, onExpand }: HeroCardProps) {
+export function HeroCard({
+  item,
+  largeText,
+  replayingId,
+  slowHintId,
+  isFavorite,
+  onReplay,
+  onExpand,
+  onToggleFavorite,
+}: HeroCardProps) {
   const isKoreanSpeaker = item.speaker === "ko";
   const isReplaying = replayingId === item.id;
+  const isSlowNext = slowHintId === item.id;
 
   return (
     <article
-      className="w-full rounded-3xl p-5 sm:p-6 border-2 shadow-sm transition-colors"
+      className="w-full rounded-[28px] overflow-hidden ceramic-card border transition-all"
       style={{
-        backgroundColor: isKoreanSpeaker ? "var(--ko-tint)" : "var(--fx-tint)",
         borderColor: isKoreanSpeaker ? "var(--ko-border)" : "var(--fx-border)",
       }}
     >
-      {/* Card Header */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <span
-          className="text-sm font-bold px-2.5 py-1 rounded-full"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            color: isKoreanSpeaker ? "var(--ko-accent)" : "var(--fx-accent)",
-          }}
-        >
-          {LANG_LABEL[item.sourceLang]} → {LANG_LABEL[item.targetLang]}
-        </span>
-        <span className="text-xs font-semibold text-[var(--text-secondary)]">
-          {PROVIDER_LABEL[item.provider]}
-        </span>
-      </div>
+      {/* Top Semantic Accent Ribbon */}
+      <div
+        className="h-1.5 w-full"
+        style={{
+          background: isKoreanSpeaker
+            ? "linear-gradient(90deg, var(--ko-accent), #38bdf8)"
+            : "linear-gradient(90deg, var(--fx-accent), #fb923c)",
+        }}
+      />
 
-      {/* Original Text (for speaker verification) */}
-      {item.sourceText && (
-        <p className="vi-safe text-[17px] sm:text-[19px] font-medium text-[var(--text-secondary)] pb-3 mb-3 border-b border-[var(--border-subtle)]">
-          {item.sourceText}
-        </p>
-      )}
+      <div className="p-5 sm:p-6">
+        {/* Card Header */}
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          <div className="flex items-center gap-2">
+            <span
+              className="text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full"
+              style={{
+                backgroundColor: isKoreanSpeaker ? "var(--ko-tint)" : "var(--fx-tint)",
+                color: isKoreanSpeaker ? "var(--ko-accent)" : "var(--fx-accent)",
+              }}
+            >
+              {LANG_LABEL[item.sourceLang]} → {LANG_LABEL[item.targetLang]}
+            </span>
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
+              {PROVIDER_LABEL[item.provider]}
+            </span>
+          </div>
 
-      {/* Hero Translated Text */}
-      <p className="vi-safe text-[28px] sm:text-[34px] font-extrabold text-[var(--text-primary)] tracking-tight">
-        {item.translatedText || "..."}
-      </p>
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item)}
+            aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 저장"}
+            className="w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center active:scale-90 transition-transform"
+          >
+            <Star
+              className="w-5 h-5 transition-colors"
+              style={{
+                color: isFavorite ? "var(--state-gold)" : "var(--text-secondary)",
+                fill: isFavorite ? "var(--state-gold)" : "none",
+              }}
+            />
+          </button>
+        </div>
 
-      {/* Action Buttons (min 48px height, icon + Korean label) */}
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          disabled={!item.translatedText || isReplaying}
-          onClick={() => onReplay(item)}
-          className="h-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-bold text-base flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-50"
-        >
-          <Volume2
-            className={`w-5 h-5 ${
-              isReplaying ? "animate-pulse text-[var(--state-speaking)]" : "text-[var(--ko-accent)]"
+        {/* Source Text Verification (Papago/Apple best practice) */}
+        {item.sourceText && (
+          <p
+            className={`vi-safe font-medium text-[var(--text-secondary)] pb-3.5 mb-3.5 border-b border-[var(--border-subtle)] ${
+              largeText ? "text-[19px] sm:text-[21px]" : "text-[16px] sm:text-[18px]"
             }`}
-          />
-          <span>{isReplaying ? "읽는 중..." : "다시 듣기"}</span>
-        </button>
+          >
+            {item.sourceText}
+          </p>
+        )}
 
+        {/* Hero Translated Text — Tap text directly to replay (Papago pattern) */}
         <button
           type="button"
-          disabled={!item.translatedText}
-          onClick={() => onExpand(item)}
-          className="h-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-bold text-base flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-50"
+          onClick={() => onReplay(item)}
+          className="w-full text-left focus:outline-none active:opacity-80 transition-opacity"
+          title="터치하면 다시 읽어드려요 (연속 터치 시 느리게)"
         >
-          <Maximize2 className="w-5 h-5 text-[var(--fx-accent)]" />
-          <span>크게 보기</span>
+          <p
+            className={`vi-safe font-extrabold text-[var(--text-primary)] tracking-tight ${
+              largeText
+                ? "text-[34px] sm:text-[42px]"
+                : "text-[28px] sm:text-[34px]"
+            }`}
+          >
+            {item.translatedText || "..."}
+          </p>
         </button>
+
+        {item.pronunciation && (
+          <p className="mt-2 text-sm sm:text-base font-bold text-[var(--ko-accent)]">
+            발음: {item.pronunciation}
+          </p>
+        )}
+
+        {/* Concentric Inner Action Buttons (min 50px height) */}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            disabled={!item.translatedText || isReplaying}
+            onClick={() => onReplay(item)}
+            className="h-[52px] rounded-[18px] font-extrabold text-base flex items-center justify-center gap-2 active:scale-[0.97] transition-all disabled:opacity-50"
+            style={{
+              backgroundColor: isKoreanSpeaker ? "var(--ko-tint)" : "var(--fx-tint)",
+              color: isKoreanSpeaker ? "var(--ko-accent)" : "var(--fx-accent)",
+            }}
+          >
+            <Volume2 className={`w-5 h-5 ${isReplaying ? "animate-pulse" : ""}`} />
+            <span>
+              {isReplaying
+                ? "읽는 중..."
+                : isSlowNext
+                ? "🐢 느리게 듣기"
+                : "다시 듣기"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!item.translatedText}
+            onClick={() => onExpand(item)}
+            className="h-[52px] rounded-[18px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] font-extrabold text-base flex items-center justify-center gap-2 active:scale-[0.97] transition-all disabled:opacity-50"
+          >
+            <Maximize2 className="w-5 h-5 text-[var(--text-primary)]" />
+            <span>크게 보기</span>
+          </button>
+        </div>
       </div>
     </article>
   );

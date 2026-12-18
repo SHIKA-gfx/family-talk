@@ -59,18 +59,23 @@ export function PinGate({ onSuccess }: PinGateProps) {
   const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-between px-6 py-10 safe-top safe-bottom bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <div className="w-full max-w-sm flex flex-col items-center text-center pt-4">
-        <div className="w-16 h-16 rounded-2xl bg-[var(--ko-accent)] text-white flex items-center justify-center shadow-lg mb-4">
-          <Globe2 className="w-9 h-9" />
+    <main className="min-h-dvh coastal-mesh flex flex-col items-center justify-between px-6 py-10 safe-top safe-bottom text-[var(--text-primary)]">
+      <div className="w-full max-w-sm flex flex-col items-center text-center pt-6">
+        <div
+          className="w-20 h-20 rounded-[26px] text-white flex items-center justify-center shadow-xl mb-5"
+          style={{
+            background: "linear-gradient(135deg, var(--ko-accent), #0ea5e9)",
+          }}
+        >
+          <Globe2 className="w-10 h-10" />
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Family Talk</h1>
-        <p className="text-base text-[var(--text-secondary)] mt-1 font-medium">
+        <h1 className="text-3xl font-black tracking-tight">Family Talk</h1>
+        <p className="text-base text-[var(--text-secondary)] mt-1.5 font-semibold">
           나트랑 가족여행 실시간 통역기
         </p>
 
-        <div className="mt-8 flex items-center gap-2 text-lg font-bold">
-          <Lock className="w-5 h-5 text-[var(--ko-accent)]" />
+        <div className="mt-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm font-extrabold shadow-xs">
+          <Lock className="w-4 h-4 text-[var(--ko-accent)]" />
           <span>가족 비밀번호 4자리</span>
         </div>
 
@@ -80,10 +85,10 @@ export function PinGate({ onSuccess }: PinGateProps) {
             return (
               <div
                 key={idx}
-                className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center transition-all ${
+                className={`w-14 h-14 rounded-[20px] border-2 flex items-center justify-center transition-all ${
                   filled
-                    ? "border-[var(--ko-accent)] bg-[var(--ko-tint)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                    ? "border-[var(--ko-accent)] bg-[var(--ko-tint)] shadow-sm"
+                    : "border-[var(--border-subtle)] ceramic-card"
                 }`}
               >
                 <span
@@ -96,7 +101,7 @@ export function PinGate({ onSuccess }: PinGateProps) {
           })}
         </div>
 
-        <p className="min-h-7 mt-4 text-base font-semibold text-[var(--state-danger)]">
+        <p className="min-h-7 mt-4 text-base font-bold text-[var(--state-danger)]">
           {submitting ? "확인하는 중..." : error}
         </p>
       </div>
@@ -108,7 +113,7 @@ export function PinGate({ onSuccess }: PinGateProps) {
             type="button"
             disabled={submitting}
             onClick={() => handleDigit(d)}
-            className="h-16 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-2xl font-bold shadow-sm active:scale-95 active:bg-[var(--ko-tint)] transition-transform"
+            className="h-16 rounded-[20px] ceramic-card border border-[var(--border-subtle)] text-2xl font-extrabold active:scale-95 active:bg-[var(--ko-tint)] transition-transform"
           >
             {d}
           </button>
@@ -118,7 +123,7 @@ export function PinGate({ onSuccess }: PinGateProps) {
           type="button"
           disabled={submitting}
           onClick={() => handleDigit("0")}
-          className="h-16 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-2xl font-bold shadow-sm active:scale-95 active:bg-[var(--ko-tint)] transition-transform"
+          className="h-16 rounded-[20px] ceramic-card border border-[var(--border-subtle)] text-2xl font-extrabold active:scale-95 active:bg-[var(--ko-tint)] transition-transform"
         >
           0
         </button>
@@ -127,7 +132,7 @@ export function PinGate({ onSuccess }: PinGateProps) {
           disabled={submitting}
           onClick={handleBackspace}
           aria-label="지우기"
-          className="h-16 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center active:scale-95 transition-transform"
+          className="h-16 rounded-[20px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center active:scale-95 transition-transform"
         >
           <Delete className="w-7 h-7" />
         </button>
