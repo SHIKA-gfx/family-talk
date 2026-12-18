@@ -25,33 +25,45 @@ export async function POST(req: Request) {
       apiKey,
       httpOptions: { apiVersion: "v1beta" },
     });
-    const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
-    const ratePrefix =
-      body.speechRate === "slow"
-        ? "Read slowly and very clearly: "
-        : body.speechRate === "fast"
-        ? "Read briskly and clearly: "
-        : "Read naturally and clearly: ";
+    const candidateTtsModels = Array.from(
+      new Set([
+        process.env.GEMINI_TTS_MODEL?.trim() || "gemini-2.5-flash-preview-tts",
+        "gemini-2.5-flash-preview-tts",
+        "gemini-3.8-flash-lite-tts",
+      ])
+    );
 
-    const ttsResp = await ai.models.generateContent({
-      model: ttsModel,
-      contents: `${ratePrefix}${text}`,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: "Kore" },
+    let audioData: string | undefined;
+    for (const ttsModel of candidateTtsModels) {
+      try {
+        // Pass ONLY the clean translated text (no instruction prefix so the model never reads instructions aloud)
+        const ttsResp = await ai.models.generateContent({
+          model: ttsModel,
+          contents: text,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" },
+              },
+            },
           },
-        },
-      },
-    });
+        });
+        const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+        if (audioPart?.inlineData?.data) {
+          audioData = audioPart.inlineData.data;
+          break;
+        }
+      } catch {
+        // Try next TTS model
+      }
+    }
 
-    const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (!audioPart?.inlineData?.data) {
+    if (!audioData) {
       return NextResponse.json({ error: "음성 데이터가 생성되지 않았습니다." }, { status: 502 });
     }
 
-    const pcmBytes = Buffer.from(audioPart.inlineData.data, "base64");
+    const pcmBytes = Buffer.from(audioData, "base64");
     const wavBytes = pcm16ToWavBuffer(new Uint8Array(pcmBytes), 24000, 1);
 
     return new NextResponse(Buffer.from(wavBytes), {

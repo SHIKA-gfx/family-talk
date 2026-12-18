@@ -3,9 +3,12 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     super();
     this.targetRate = 16000;
     this.ratio = sampleRate / this.targetRate;
-    this.residual = 0;
+    this.acc = 0;
+    this.accCount = 0;
+    this.nextThreshold = this.ratio;
+    this.sampleCursor = 0;
     this.buffer = [];
-    this.chunkSamples = 1600; // 100ms at 16kHz
+    this.chunkSamples = 800; // 50ms at 16kHz for faster VAD response
   }
 
   process(inputs) {
@@ -16,26 +19,38 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     // Compute RMS for visual waveform
     let sumSq = 0;
     for (let i = 0; i < channel.length; i++) {
-      sumSq += channel[i] * channel[i];
+      const sample = channel[i];
+      sumSq += sample * sample;
+
+      // Anti-aliased boxcar averaging downsample (prevents consonant smearing on 48kHz iPhone mics)
+      this.acc += sample;
+      this.accCount += 1;
+      this.sampleCursor += 1;
+
+      if (this.sampleCursor >= this.nextThreshold) {
+        const avg = this.accCount > 0 ? this.acc / this.accCount : sample;
+        // Gentle boost + soft clip for quiet conversational speech
+        const boosted = Math.max(-1, Math.min(1, avg * 1.25));
+        this.buffer.push(boosted < 0 ? boosted * 0x8000 : boosted * 0x7fff);
+        this.acc = 0;
+        this.accCount = 0;
+        this.nextThreshold += this.ratio;
+      }
     }
+
+    // Keep cursor bounded to avoid floating-point drift on long sessions
+    if (this.sampleCursor > 1e6) {
+      this.nextThreshold -= this.sampleCursor;
+      this.sampleCursor = 0;
+    }
+
     const rms = Math.sqrt(sumSq / channel.length);
 
-    // Downsample to 16kHz Int16 PCM
-    let pos = this.residual;
-    while (pos < channel.length) {
-      const idx = Math.floor(pos);
-      const s = Math.max(-1, Math.min(1, channel[idx]));
-      this.buffer.push(s < 0 ? s * 0x8000 : s * 0x7fff);
-      pos += this.ratio;
-    }
-    this.residual = pos - channel.length;
-
-    if (this.buffer.length >= this.chunkSamples) {
+    while (this.buffer.length >= this.chunkSamples) {
       const pcm = new Int16Array(this.buffer.splice(0, this.chunkSamples));
       this.port.postMessage({ pcm: pcm.buffer, rms }, [pcm.buffer]);
-    } else {
-      this.port.postMessage({ rms });
     }
+    this.port.postMessage({ rms });
     return true;
   }
 }

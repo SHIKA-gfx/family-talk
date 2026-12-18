@@ -619,7 +619,13 @@ export function TranslatorApp({
       replayAudioRef.current?.pause();
       const audio = new Audio(url);
       audio.setAttribute("playsinline", "true");
-      if (forceSlow) audio.playbackRate = 0.78;
+      audio.playbackRate = forceSlow
+        ? 0.72
+        : speechRate === "slow"
+        ? 0.86
+        : speechRate === "fast"
+        ? 1.12
+        : 1.0;
       replayAudioRef.current = audio;
       audio.onended = () => {
         URL.revokeObjectURL(url);

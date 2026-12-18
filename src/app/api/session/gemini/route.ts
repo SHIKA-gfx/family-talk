@@ -16,9 +16,9 @@ const FALLBACK_LIVE_MODELS = [
 function scoreLiveModel(id: string): number {
   const lower = id.toLowerCase();
   if (lower.includes("translate")) return 10;
+  if (lower.includes("3.1") && lower.includes("live")) return 115;
   if (lower.includes("2.5") && lower.includes("native-audio") && lower.includes("12-2025")) return 110;
-  if (lower.includes("3.1") && lower.includes("live")) return 105;
-  if (lower.includes("2.5") && lower.includes("native-audio")) return 100;
+  if (lower.includes("2.5") && lower.includes("native-audio")) return 105;
   if (lower.includes("gemini-4-live")) return 95;
   if (lower.includes("gemini-live-1") && !lower.includes("duplex")) return 92;
   if (lower.includes("native-audio")) return 90;

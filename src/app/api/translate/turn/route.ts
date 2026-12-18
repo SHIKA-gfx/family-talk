@@ -85,32 +85,39 @@ async function handleWithGemini(params: {
       apiKey: params.apiKey,
       httpOptions: { apiVersion: "v1beta" },
     });
-    const ttsModel = process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts";
-    const ratePrefix =
-      params.speechRate === "slow"
-        ? "Read slowly and very clearly: "
-        : params.speechRate === "fast"
-        ? "Read briskly and clearly: "
-        : "Read naturally and clearly: ";
+    const candidateTtsModels = Array.from(
+      new Set([
+        process.env.GEMINI_TTS_MODEL?.trim() || "gemini-2.5-flash-preview-tts",
+        "gemini-2.5-flash-preview-tts",
+        "gemini-3.8-flash-lite-tts",
+      ])
+    );
 
-    const ttsResp = await ttsAi.models.generateContent({
-      model: ttsModel,
-      contents: `${ratePrefix}${translatedText}`,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: "Kore" },
+    for (const ttsModel of candidateTtsModels) {
+      try {
+        const ttsResp = await ttsAi.models.generateContent({
+          model: ttsModel,
+          contents: translatedText,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Kore" },
+              },
+            },
           },
-        },
-      },
-    });
+        });
 
-    const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (audioPart?.inlineData?.data) {
-      const pcmBytes = Buffer.from(audioPart.inlineData.data, "base64");
-      const wavBytes = pcm16ToWavBuffer(new Uint8Array(pcmBytes), 24000, 1);
-      audioBase64 = Buffer.from(wavBytes).toString("base64");
+        const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+        if (audioPart?.inlineData?.data) {
+          const pcmBytes = Buffer.from(audioPart.inlineData.data, "base64");
+          const wavBytes = pcm16ToWavBuffer(new Uint8Array(pcmBytes), 24000, 1);
+          audioBase64 = Buffer.from(wavBytes).toString("base64");
+          break;
+        }
+      } catch {
+        // Try next TTS model
+      }
     }
   } catch {
     audioBase64 = null;

@@ -32,10 +32,11 @@ export function buildRealtimeInterpreterPrompt(
 STRICT RULES — NEVER VIOLATE:
 1. TRANSLATE ONLY. You are NOT an assistant. Never answer questions, never add greetings, explanations, commentary, or "Here is the translation:".
 2. ${directionRule}
-3. Preserve intent, numbers, prices (VND), food requests (e.g., no cilantro/고수, less spicy, no ice), hotel/taxi directions accurately.
-4. Keep translations concise, polite, and immediately speakable.
-5. ${RATE_INSTRUCTIONS[speechRate]}
-6. If you only hear background noise, coughing, or unintelligible chatter with no speech, stay completely silent or output nothing.`;
+3. Understand casual, fast, quiet, or natural everyday Korean, Vietnamese, and English speech—even with imperfect pronunciation or background street noise. Always translate spoken words promptly.
+4. Preserve intent, numbers, prices (VND), food requests (e.g., no cilantro/고수, less spicy, no ice), hotel/taxi directions accurately.
+5. Keep translations concise, polite, and immediately speakable.
+6. ${RATE_INSTRUCTIONS[speechRate]}
+7. Stay silent ONLY when there is pure silence or mechanical noise with zero human words.`;
 }
 
 export function buildHttpTurnPrompt(

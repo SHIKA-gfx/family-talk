@@ -1,6 +1,8 @@
 import {
+  EndSensitivity,
   GoogleGenAI,
   Modality,
+  StartSensitivity,
   type LiveConnectConfig,
   type LiveServerMessage,
   type Session,
@@ -109,6 +111,17 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
         base.realtimeInputConfig = {
           automaticActivityDetection: {
             disabled: true,
+          },
+        };
+      } else if (!minimal) {
+        // Default on Gemini platform is START_SENSITIVITY_LOW — raise to HIGH so casual speech is caught immediately
+        base.realtimeInputConfig = {
+          automaticActivityDetection: {
+            disabled: false,
+            startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
+            endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH,
+            prefixPaddingMs: 300,
+            silenceDurationMs: 550,
           },
         };
       }
