@@ -11,19 +11,18 @@ const FALLBACK_LIVE_MODELS = [
   "gemini-2.5-flash-native-audio-preview-12-2025",
   "gemini-3.1-flash-live-preview",
   "gemini-2.5-flash-native-audio-preview-09-2025",
-  "gemini-live-1",
 ];
 
 function scoreLiveModel(id: string): number {
   const lower = id.toLowerCase();
   if (lower.includes("translate")) return 10;
-  if (lower.includes("2.5") && lower.includes("native-audio") && lower.includes("12-2025")) return 105;
-  if (lower.includes("3.1") && lower.includes("live")) return 102;
+  if (lower.includes("2.5") && lower.includes("native-audio") && lower.includes("12-2025")) return 110;
+  if (lower.includes("3.1") && lower.includes("live")) return 105;
   if (lower.includes("2.5") && lower.includes("native-audio")) return 100;
   if (lower.includes("gemini-4-live")) return 95;
   if (lower.includes("gemini-live-1") && !lower.includes("duplex")) return 92;
   if (lower.includes("native-audio")) return 90;
-  if (lower.includes("live")) return 80;
+  if (lower.includes("live")) return 85;
   return 50;
 }
 
@@ -48,7 +47,7 @@ async function discoverBidiModels(apiKey: string): Promise<string[]> {
         discovered.push(id);
       }
     } catch {
-      // Ignore discovery error and try next version
+      // Ignore discovery error
     }
   }
 
@@ -57,11 +56,8 @@ async function discoverBidiModels(apiKey: string): Promise<string[]> {
   const envPreferred = process.env.GEMINI_LIVE_MODEL?.trim();
   const ordered: string[] = [];
 
-  if (envPreferred) {
-    // Only prioritize env model first if it's in discovered (or discovery returned nothing)
-    if (discovered.length === 0 || discovered.includes(envPreferred)) {
-      ordered.push(envPreferred);
-    }
+  if (envPreferred && (discovered.length === 0 || discovered.includes(envPreferred))) {
+    ordered.push(envPreferred);
   }
 
   for (const id of discovered) {
@@ -73,6 +69,35 @@ async function discoverBidiModels(apiKey: string): Promise<string[]> {
   }
 
   return ordered.slice(0, 4);
+}
+
+async function mintEphemeralToken(
+  apiKey: string,
+  version: "v1beta" | "v1alpha",
+  uses: number
+): Promise<string> {
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion: version },
+  });
+
+  const now = Date.now();
+  const expireTime = new Date(now + 10 * 60 * 1000).toISOString();
+  const newSessionExpireTime = new Date(now + 3 * 60 * 1000).toISOString();
+
+  const tokenRes = await ai.authTokens.create({
+    config: {
+      uses,
+      expireTime,
+      newSessionExpireTime,
+      httpOptions: { apiVersion: version },
+    },
+  });
+
+  if (!tokenRes.name) {
+    throw new Error(`No token returned from ${version}`);
+  }
+  return tokenRes.name;
 }
 
 export async function GET() {
@@ -114,32 +139,20 @@ export async function POST() {
   try {
     const candidateModels = await discoverBidiModels(apiKey);
 
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: { apiVersion: "v1alpha" },
-    });
-
-    const now = Date.now();
-    const expireTime = new Date(now + 10 * 60 * 1000).toISOString();
-    const newSessionExpireTime = new Date(now + 3 * 60 * 1000).toISOString();
-
-    const tokenRes = await ai.authTokens.create({
-      config: {
-        uses: 6,
-        expireTime,
-        newSessionExpireTime,
-      },
-    });
-
-    if (!tokenRes.name) {
-      return NextResponse.json(
-        { error: "Gemini 임시 토큰을 받지 못했습니다." },
-        { status: 502 }
-      );
+    // Prefer v1beta first (matches 2026 native-audio / 3.1-live spec), fall back to v1alpha if needed
+    let token = "";
+    let apiVersion: "v1beta" | "v1alpha" = "v1beta";
+    try {
+      token = await mintEphemeralToken(apiKey, "v1beta", 5);
+      apiVersion = "v1beta";
+    } catch {
+      token = await mintEphemeralToken(apiKey, "v1alpha", 5);
+      apiVersion = "v1alpha";
     }
 
     return NextResponse.json({
-      token: tokenRes.name,
+      token,
+      apiVersion,
       model: candidateModels[0],
       candidateModels,
       remainingQuota: quota.remaining,

@@ -54,12 +54,14 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
       throw new Error(errData.error || "Gemini 임시 토큰 발급에 실패했습니다.");
     }
 
-    const { token, model, candidateModels } = (await tokenRes.json()) as {
+    const { token, apiVersion, model, candidateModels } = (await tokenRes.json()) as {
       token: string;
+      apiVersion?: "v1beta" | "v1alpha";
       model: string;
       candidateModels?: string[];
     };
 
+    const resolvedVersion = apiVersion || "v1beta";
     const modelsToTry =
       candidateModels && candidateModels.length > 0 ? candidateModels : [model];
 
@@ -73,13 +75,10 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
     });
     this.player.setSpeechRate(options.speechRate);
 
-    const aiAlpha = new GoogleGenAI({
+    // Must match the exact apiVersion used when minting the ephemeral token
+    const ai = new GoogleGenAI({
       apiKey: token,
-      httpOptions: { apiVersion: "v1alpha" },
-    });
-    const aiBeta = new GoogleGenAI({
-      apiKey: token,
-      httpOptions: { apiVersion: "v1beta" },
+      httpOptions: { apiVersion: resolvedVersion },
     });
 
     const promptText = buildRealtimeInterpreterPrompt(
@@ -120,20 +119,17 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
     let session: Session | null = null;
     const errorLog: string[] = [];
 
-    // Try discovered Live models across v1alpha & v1beta and full/minimal configs
-    const attempts: { modelId: string; api: "v1alpha" | "v1beta"; minimal: boolean }[] = [];
+    const attempts: { modelId: string; minimal: boolean }[] = [];
     for (const m of modelsToTry.slice(0, 3)) {
-      attempts.push({ modelId: m, api: "v1alpha", minimal: false });
+      attempts.push({ modelId: m, minimal: false });
     }
     if (modelsToTry[0]) {
-      attempts.push({ modelId: modelsToTry[0], api: "v1alpha", minimal: true });
-      attempts.push({ modelId: modelsToTry[0], api: "v1beta", minimal: false });
+      attempts.push({ modelId: modelsToTry[0], minimal: true });
     }
 
-    for (const attempt of attempts.slice(0, 5)) {
+    for (const attempt of attempts.slice(0, 4)) {
       try {
-        const client = attempt.api === "v1beta" ? aiBeta : aiAlpha;
-        session = await client.live.connect({
+        session = await ai.live.connect({
           model: attempt.modelId,
           config: buildConfig(attempt.minimal),
           callbacks: {
@@ -164,15 +160,13 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
         break;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        errorLog.push(`${attempt.modelId}(${attempt.api}${attempt.minimal ? ",min" : ""}): ${msg}`);
+        errorLog.push(`${attempt.modelId}(${resolvedVersion}${attempt.minimal ? ",min" : ""}): ${msg}`);
       }
     }
 
     if (!session) {
       stopMediaStream(stream);
-      throw new Error(
-        `Gemini Live 연결 실패 (v1.2) — ${errorLog[0] || "알 수 없는 오류"} | 후보: ${modelsToTry.join(", ")}`
-      );
+      throw new Error(`Gemini Live 연결 실패 (v1.3) — ${errorLog.join(" / ")}`);
     }
 
     this.session = session;

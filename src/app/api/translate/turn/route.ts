@@ -27,24 +27,42 @@ async function handleWithGemini(params: {
   const mimeType = params.audioFile.type || "audio/mp4";
 
   const ai = new GoogleGenAI({ apiKey: params.apiKey });
-  const turnModel = process.env.GEMINI_TURN_MODEL || "gemini-3.8-flash";
+  const candidateTurnModels = Array.from(
+    new Set([
+      process.env.GEMINI_TURN_MODEL?.trim() || "gemini-2.5-flash",
+      "gemini-2.5-flash",
+      "gemini-3.8-flash",
+    ])
+  );
 
-  const translateResp = await ai.models.generateContent({
-    model: turnModel,
-    contents: [
-      {
-        role: "user",
-        parts: [
-          { inlineData: { data: base64Audio, mimeType } },
-          { text: buildHttpTurnPrompt(params.foreignLang, params.direction) },
+  let translateResp = null;
+  let lastErr: unknown = null;
+  for (const turnModel of candidateTurnModels) {
+    try {
+      translateResp = await ai.models.generateContent({
+        model: turnModel,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { inlineData: { data: base64Audio, mimeType } },
+              { text: buildHttpTurnPrompt(params.foreignLang, params.direction) },
+            ],
+          },
         ],
-      },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      temperature: 0.1,
-    },
-  });
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+        },
+      });
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!translateResp) {
+    throw lastErr instanceof Error ? lastErr : new Error("Gemini 번역 모델 호출 실패");
+  }
 
   const rawText = translateResp.text?.trim() || "{}";
   let parsed: TurnResultJson = {};
