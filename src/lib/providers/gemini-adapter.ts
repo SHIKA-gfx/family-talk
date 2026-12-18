@@ -1,4 +1,10 @@
-import { GoogleGenAI, Modality, type LiveServerMessage, type Session } from "@google/genai";
+import {
+  GoogleGenAI,
+  Modality,
+  type LiveConnectConfig,
+  type LiveServerMessage,
+  type Session,
+} from "@google/genai";
 import { PcmMicStreamer, stopMediaStream } from "@/lib/audio/mic-capture";
 import { PcmStreamPlayer } from "@/lib/audio/pcm-player";
 import { buildRealtimeInterpreterPrompt } from "@/lib/prompts";
@@ -48,7 +54,14 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
       throw new Error(errData.error || "Gemini 임시 토큰 발급에 실패했습니다.");
     }
 
-    const { token, model } = (await tokenRes.json()) as { token: string; model: string };
+    const { token, model, candidateModels } = (await tokenRes.json()) as {
+      token: string;
+      model: string;
+      candidateModels?: string[];
+    };
+
+    const modelsToTry =
+      candidateModels && candidateModels.length > 0 ? candidateModels : [model];
 
     this.player = new PcmStreamPlayer((playing) => {
       if (!this.isConnected) return;
@@ -65,58 +78,104 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
       httpOptions: { apiVersion: "v1alpha" },
     });
 
-    const session = await ai.live.connect({
-      model,
-      config: {
+    const promptText = buildRealtimeInterpreterPrompt(
+      options.foreignLang,
+      options.speechRate,
+      options.directionHint
+    );
+
+    const buildConfig = (minimal: boolean): LiveConnectConfig => {
+      const base: LiveConnectConfig = {
         responseModalities: [Modality.AUDIO],
-        speechConfig: {
+        systemInstruction: {
+          parts: [{ text: promptText }],
+        },
+      };
+
+      if (!minimal) {
+        base.speechConfig = {
           voiceConfig: {
             prebuiltVoiceConfig: { voiceName: "Kore" },
           },
-        },
-        systemInstruction: buildRealtimeInterpreterPrompt(
-          options.foreignLang,
-          options.speechRate,
-          options.directionHint
-        ),
-        inputAudioTranscription: {},
-        outputAudioTranscription: {},
-        realtimeInputConfig: {
+        };
+        base.inputAudioTranscription = {};
+        base.outputAudioTranscription = {};
+      }
+
+      if (options.mode === "ptt") {
+        base.realtimeInputConfig = {
           automaticActivityDetection: {
-            disabled: options.mode === "ptt",
+            disabled: true,
           },
-        },
-      },
-      callbacks: {
-        onopen: () => {
-          this.isConnected = true;
-          callbacks.onStateChange(options.mode === "realtime" ? "listening" : "idle");
-        },
-        onmessage: (message: LiveServerMessage) => {
-          this.handleServerMessage(message);
-        },
-        onerror: (ev: ErrorEvent) => {
-          callbacks.onError(ev.message || "Gemini 실시간 연결 오류가 발생했습니다.");
-        },
-        onclose: () => {
-          if (this.isConnected) {
-            this.isConnected = false;
-            callbacks.onStateChange("idle");
-          }
-        },
-      },
-    });
+        };
+      }
+
+      return base;
+    };
+
+    let session: Session | null = null;
+    let lastError: unknown = null;
+
+    // Try discovered Live models with full config first, then minimal config fallback
+    const attempts: { modelId: string; minimal: boolean }[] = [];
+    for (const m of modelsToTry) {
+      attempts.push({ modelId: m, minimal: false });
+    }
+    if (modelsToTry[0]) {
+      attempts.push({ modelId: modelsToTry[0], minimal: true });
+    }
+
+    for (const attempt of attempts.slice(0, 4)) {
+      try {
+        session = await ai.live.connect({
+          model: attempt.modelId,
+          config: buildConfig(attempt.minimal),
+          callbacks: {
+            onopen: () => {
+              this.isConnected = true;
+              callbacks.onStateChange(options.mode === "realtime" ? "listening" : "idle");
+            },
+            onmessage: (message: LiveServerMessage) => {
+              this.handleServerMessage(message);
+            },
+            onerror: (ev: ErrorEvent) => {
+              if (this.isConnected) {
+                callbacks.onError(ev.message || "Gemini 실시간 연결 오류가 발생했습니다.");
+              }
+            },
+            onclose: (ev: CloseEvent) => {
+              if (this.isConnected) {
+                this.isConnected = false;
+                if (ev.code !== 1000 && ev.reason) {
+                  callbacks.onError(`연결이 종료되었어요 (${ev.code}): ${ev.reason}`);
+                } else {
+                  callbacks.onStateChange("idle");
+                }
+              }
+            },
+          },
+        });
+        break;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    if (!session) {
+      stopMediaStream(stream);
+      const msg = lastError instanceof Error ? lastError.message : "Gemini Live 연결 실패";
+      throw new Error(`${msg} [시도 모델: ${modelsToTry.join(", ")}]`);
+    }
 
     this.session = session;
     this.isConnected = true;
+    callbacks.onStateChange(options.mode === "realtime" ? "listening" : "idle");
 
     await this.micStreamer.start(
       stream,
       (base64Pcm16k) => {
         if (!this.isConnected || !this.session) return;
-        // In PTT mode, stream audio only while speaking
         if (options.mode === "ptt" && !this.pttActive) return;
-        // Gate mic briefly during AI playback in realtime mode to prevent echo feedback loops
         if (options.mode === "realtime" && this.player?.isPlaying()) return;
 
         try {

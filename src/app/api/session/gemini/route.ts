@@ -2,6 +2,90 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { consumeDailySessionQuota, isAuthenticated, resolveGeminiKey } from "@/lib/auth";
 
+interface ListedModel {
+  name?: string;
+  supportedGenerationMethods?: string[];
+}
+
+const FALLBACK_LIVE_MODELS = [
+  "gemini-2.5-flash-native-audio-preview-12-2025",
+  "gemini-2.5-flash-native-audio-preview-09-2025",
+  "gemini-live-1",
+  "gemini-4-live",
+];
+
+function scoreLiveModel(id: string): number {
+  const lower = id.toLowerCase();
+  if (lower.includes("translate")) return 10; // dedicated one-way translate model, lower priority for bidirectional
+  if (lower.includes("gemini-4-live")) return 100;
+  if (lower.includes("gemini-live-1") && !lower.includes("duplex")) return 95;
+  if (lower.includes("gemini-3") && lower.includes("live")) return 90;
+  if (lower.includes("2.5") && lower.includes("native-audio")) return 88;
+  if (lower.includes("native-audio")) return 85;
+  if (lower.includes("live")) return 80;
+  return 50;
+}
+
+async function discoverBidiModels(apiKey: string): Promise<string[]> {
+  const seen = new Set<string>();
+  const discovered: string[] = [];
+
+  for (const version of ["v1beta", "v1alpha"] as const) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/${version}/models?pageSize=100&key=${encodeURIComponent(apiKey)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) continue;
+      const json = (await res.json()) as { models?: ListedModel[] };
+      for (const m of json.models || []) {
+        const methods = m.supportedGenerationMethods || [];
+        if (!methods.includes("bidiGenerateContent")) continue;
+        const id = (m.name || "").replace(/^models\//, "").trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        discovered.push(id);
+      }
+    } catch {
+      // Ignore discovery error and try next version
+    }
+  }
+
+  discovered.sort((a, b) => scoreLiveModel(b) - scoreLiveModel(a));
+
+  const envPreferred = process.env.GEMINI_LIVE_MODEL?.trim();
+  const ordered: string[] = [];
+
+  if (envPreferred) {
+    // Only prioritize env model first if it's in discovered (or discovery returned nothing)
+    if (discovered.length === 0 || discovered.includes(envPreferred)) {
+      ordered.push(envPreferred);
+    }
+  }
+
+  for (const id of discovered) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
+
+  if (ordered.length === 0) {
+    return FALLBACK_LIVE_MODELS;
+  }
+
+  return ordered.slice(0, 4);
+}
+
+export async function GET() {
+  if (!(await isAuthenticated())) {
+    return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+  }
+  const apiKey = resolveGeminiKey();
+  if (!apiKey) {
+    return NextResponse.json({ error: "GEMINI_API_KEY가 설정되지 않았습니다." }, { status: 503 });
+  }
+  const models = await discoverBidiModels(apiKey);
+  return NextResponse.json({ models });
+}
+
 export async function POST() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
@@ -10,7 +94,10 @@ export async function POST() {
   const apiKey = resolveGeminiKey();
   if (!apiKey) {
     return NextResponse.json(
-      { error: "서버 환경변수(GEMINI_API_KEY)가 설정되지 않았습니다. Vercel 환경변수 또는 .env.local을 확인해 주세요." },
+      {
+        error:
+          "서버 환경변수(GEMINI_API_KEY)가 설정되지 않았습니다. Vercel 환경변수 또는 .env.local을 확인해 주세요.",
+      },
       { status: 503 }
     );
   }
@@ -24,6 +111,8 @@ export async function POST() {
   }
 
   try {
+    const candidateModels = await discoverBidiModels(apiKey);
+
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: { apiVersion: "v1alpha" },
@@ -31,11 +120,11 @@ export async function POST() {
 
     const now = Date.now();
     const expireTime = new Date(now + 10 * 60 * 1000).toISOString();
-    const newSessionExpireTime = new Date(now + 2 * 60 * 1000).toISOString();
+    const newSessionExpireTime = new Date(now + 3 * 60 * 1000).toISOString();
 
     const tokenRes = await ai.authTokens.create({
       config: {
-        uses: 1,
+        uses: Math.max(4, candidateModels.length + 1),
         expireTime,
         newSessionExpireTime,
       },
@@ -50,12 +139,14 @@ export async function POST() {
 
     return NextResponse.json({
       token: tokenRes.name,
-      model: process.env.GEMINI_LIVE_MODEL || "gemini-4-live",
+      model: candidateModels[0],
+      candidateModels,
       remainingQuota: quota.remaining,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
-    const isKeyInvalid = message.includes("API_KEY_INVALID") || message.includes("401") || message.includes("403");
+    const isKeyInvalid =
+      message.includes("API_KEY_INVALID") || message.includes("401") || message.includes("403");
     return NextResponse.json(
       {
         error: isKeyInvalid
