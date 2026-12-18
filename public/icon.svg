@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0F2C7A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="88" y="108" width="236" height="156" rx="36" fill="#FFFFFF"/>
+  <polygon points="140,264 140,312 198,264" fill="#FFFFFF"/>
+  <text x="206" y="206" font-family="sans-serif" font-size="78" font-weight="800" fill="#1D4ED8" text-anchor="middle">가</text>
+  <rect x="188" y="246" width="236" height="156" rx="36" fill="#F97316"/>
+  <polygon points="372,402 372,450 314,402" fill="#F97316"/>
+  <text x="306" y="344" font-family="sans-serif" font-size="76" font-weight="800" fill="#FFFFFF" text-anchor="middle">A</text>
+</svg>

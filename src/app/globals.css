@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f0ec;
+  --border-subtle: #e5e2da;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --ko-accent: #1d4ed8;
+  --ko-tint: #eff6ff;
+  --ko-border: #bfdbfe;
+  --fx-accent: #c2410c;
+  --fx-tint: #fff7ed;
+  --fx-border: #fed7aa;
+  --state-live: #059669;
+  --state-live-tint: #ecfdf5;
+  --state-speaking: #4f46e5;
+  --state-speaking-tint: #eef2ff;
+  --state-danger: #dc2626;
+  --state-danger-tint: #fef2f2;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="dark"] {
+  --bg-canvas: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-subtle: #172033;
+  --border-subtle: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --ko-accent: #3b82f6;
+  --ko-tint: #172554;
+  --ko-border: #1e40af;
+  --fx-accent: #ea580c;
+  --fx-tint: #431407;
+  --fx-border: #9a3412;
+  --state-live: #10b981;
+  --state-live-tint: #064e3b;
+  --state-speaking: #6366f1;
+  --state-speaking-tint: #1e1b4b;
+  --state-danger: #ef4444;
+  --state-danger-tint: #450a0a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "SF Pro Display", "Segoe UI", sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.vi-safe {
+  line-height: 1.48;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 8px);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-pulse-ring {
+  animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }
