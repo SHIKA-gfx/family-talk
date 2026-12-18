@@ -73,9 +73,13 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
     });
     this.player.setSpeechRate(options.speechRate);
 
-    const ai = new GoogleGenAI({
+    const aiAlpha = new GoogleGenAI({
       apiKey: token,
       httpOptions: { apiVersion: "v1alpha" },
+    });
+    const aiBeta = new GoogleGenAI({
+      apiKey: token,
+      httpOptions: { apiVersion: "v1beta" },
     });
 
     const promptText = buildRealtimeInterpreterPrompt(
@@ -114,20 +118,22 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
     };
 
     let session: Session | null = null;
-    let lastError: unknown = null;
+    const errorLog: string[] = [];
 
-    // Try discovered Live models with full config first, then minimal config fallback
-    const attempts: { modelId: string; minimal: boolean }[] = [];
-    for (const m of modelsToTry) {
-      attempts.push({ modelId: m, minimal: false });
+    // Try discovered Live models across v1alpha & v1beta and full/minimal configs
+    const attempts: { modelId: string; api: "v1alpha" | "v1beta"; minimal: boolean }[] = [];
+    for (const m of modelsToTry.slice(0, 3)) {
+      attempts.push({ modelId: m, api: "v1alpha", minimal: false });
     }
     if (modelsToTry[0]) {
-      attempts.push({ modelId: modelsToTry[0], minimal: true });
+      attempts.push({ modelId: modelsToTry[0], api: "v1alpha", minimal: true });
+      attempts.push({ modelId: modelsToTry[0], api: "v1beta", minimal: false });
     }
 
-    for (const attempt of attempts.slice(0, 4)) {
+    for (const attempt of attempts.slice(0, 5)) {
       try {
-        session = await ai.live.connect({
+        const client = attempt.api === "v1beta" ? aiBeta : aiAlpha;
+        session = await client.live.connect({
           model: attempt.modelId,
           config: buildConfig(attempt.minimal),
           callbacks: {
@@ -157,14 +163,16 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
         });
         break;
       } catch (err) {
-        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        errorLog.push(`${attempt.modelId}(${attempt.api}${attempt.minimal ? ",min" : ""}): ${msg}`);
       }
     }
 
     if (!session) {
       stopMediaStream(stream);
-      const msg = lastError instanceof Error ? lastError.message : "Gemini Live 연결 실패";
-      throw new Error(`${msg} [시도 모델: ${modelsToTry.join(", ")}]`);
+      throw new Error(
+        `Gemini Live 연결 실패 (v1.2) — ${errorLog[0] || "알 수 없는 오류"} | 후보: ${modelsToTry.join(", ")}`
+      );
     }
 
     this.session = session;

@@ -9,19 +9,20 @@ interface ListedModel {
 
 const FALLBACK_LIVE_MODELS = [
   "gemini-2.5-flash-native-audio-preview-12-2025",
+  "gemini-3.1-flash-live-preview",
   "gemini-2.5-flash-native-audio-preview-09-2025",
   "gemini-live-1",
-  "gemini-4-live",
 ];
 
 function scoreLiveModel(id: string): number {
   const lower = id.toLowerCase();
-  if (lower.includes("translate")) return 10; // dedicated one-way translate model, lower priority for bidirectional
-  if (lower.includes("gemini-4-live")) return 100;
-  if (lower.includes("gemini-live-1") && !lower.includes("duplex")) return 95;
-  if (lower.includes("gemini-3") && lower.includes("live")) return 90;
-  if (lower.includes("2.5") && lower.includes("native-audio")) return 88;
-  if (lower.includes("native-audio")) return 85;
+  if (lower.includes("translate")) return 10;
+  if (lower.includes("2.5") && lower.includes("native-audio") && lower.includes("12-2025")) return 105;
+  if (lower.includes("3.1") && lower.includes("live")) return 102;
+  if (lower.includes("2.5") && lower.includes("native-audio")) return 100;
+  if (lower.includes("gemini-4-live")) return 95;
+  if (lower.includes("gemini-live-1") && !lower.includes("duplex")) return 92;
+  if (lower.includes("native-audio")) return 90;
   if (lower.includes("live")) return 80;
   return 50;
 }
@@ -124,7 +125,7 @@ export async function POST() {
 
     const tokenRes = await ai.authTokens.create({
       config: {
-        uses: Math.max(4, candidateModels.length + 1),
+        uses: 6,
         expireTime,
         newSessionExpireTime,
       },

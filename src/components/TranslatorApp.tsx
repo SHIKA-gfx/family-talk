@@ -428,8 +428,8 @@ export function TranslatorApp({
     let stream: MediaStream | null = null;
     try {
       stream = await acquireMicStream();
-      playFeedbackTone("start");
       await connectRealtimeAdapter(provider, "realtime", stream);
+      playFeedbackTone("start");
     } catch (err) {
       stopMediaStream(stream);
       playFeedbackTone("error");
@@ -864,6 +864,19 @@ export function TranslatorApp({
                       </span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await stopAllSessions(true);
+                      setErrorBanner(null);
+                      setUseHttpTurnFallback(true);
+                      setActiveTab("ptt");
+                      showToast("안정적인 버튼 통역(HTTP) 모드로 전환했어요!");
+                    }}
+                    className="px-3.5 py-2 rounded-[14px] bg-[var(--ko-accent)] text-white text-sm font-extrabold"
+                  >
+                    버튼 통역(안전모드) 쓰기
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
