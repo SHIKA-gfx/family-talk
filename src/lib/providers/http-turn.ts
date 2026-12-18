@@ -48,6 +48,9 @@ export class HttpTurnRecorder {
     foreignLang: ForeignLanguage;
     direction: TurnDirection;
     speechRate: SpeechRate;
+    provider?: "gemini" | "openai";
+    geminiApiKey?: string;
+    openaiApiKey?: string;
   }): Promise<TranscriptItem | null> {
     const recorder = this.recorder;
     this.levelMonitor.stop();
@@ -84,9 +87,17 @@ export class HttpTurnRecorder {
     formData.append("foreignLang", params.foreignLang);
     formData.append("direction", params.direction);
     formData.append("speechRate", params.speechRate);
+    if (params.provider) {
+      formData.append("provider", params.provider);
+    }
+
+    const headers: Record<string, string> = {};
+    if (params.geminiApiKey?.trim()) headers["x-gemini-api-key"] = params.geminiApiKey.trim();
+    if (params.openaiApiKey?.trim()) headers["x-openai-api-key"] = params.openaiApiKey.trim();
 
     const res = await fetch("/api/translate/turn", {
       method: "POST",
+      headers,
       body: formData,
     });
 

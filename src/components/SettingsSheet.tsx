@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, Moon, Sun, Type, Wifi, X } from "lucide-react";
+import { Calculator, KeyRound, Moon, Sun, Type, Wifi, X } from "lucide-react";
 import type { OpenAIQuality } from "@/lib/providers/types";
 import type { SpeechRate } from "@/lib/prompts";
 
@@ -12,12 +12,14 @@ interface SettingsSheetProps {
   openaiQuality: OpenAIQuality;
   useHttpTurnFallback: boolean;
   krwPer10kVnd: number;
+  availableProviders: { gemini: boolean; openai: boolean };
   onThemeChange: (t: "light" | "dark") => void;
   onLargeTextChange: (v: boolean) => void;
   onSpeechRateChange: (r: SpeechRate) => void;
   onOpenAIQualityChange: (q: OpenAIQuality) => void;
   onHttpTurnFallbackChange: (v: boolean) => void;
   onExchangeRateChange: (krw: number) => void;
+  onOpenApiKeys: () => void;
   onClose: () => void;
 }
 
@@ -29,12 +31,14 @@ export function SettingsSheet({
   openaiQuality,
   useHttpTurnFallback,
   krwPer10kVnd,
+  availableProviders,
   onThemeChange,
   onLargeTextChange,
   onSpeechRateChange,
   onOpenAIQualityChange,
   onHttpTurnFallbackChange,
   onExchangeRateChange,
+  onOpenApiKeys,
   onClose,
 }: SettingsSheetProps) {
   if (!open) return null;
@@ -63,6 +67,30 @@ export function SettingsSheet({
         </div>
 
         <div className="space-y-4">
+          {/* API Key Manager Shortcut */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenApiKeys();
+            }}
+            className="w-full p-4 rounded-[22px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-start gap-3">
+              <KeyRound className="w-5 h-5 text-[var(--ko-accent)] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-base font-extrabold">AI API 키 관리 (브라우저 저장)</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Gemini: {availableProviders.gemini ? "연결됨 ✓" : "미입력"} · OpenAI:{" "}
+                  {availableProviders.openai ? "연결됨 ✓" : "미입력"}
+                </p>
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-full bg-[var(--ko-accent)] text-white text-xs font-extrabold shrink-0">
+              입력·변경
+            </span>
+          </button>
+
           {/* Senior Extra-Large Typography Toggle */}
           <div className="p-4 rounded-[22px] bg-[var(--ko-tint)] border border-[var(--ko-border)] flex items-center justify-between gap-3">
             <div className="flex items-start gap-3">

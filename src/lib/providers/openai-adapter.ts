@@ -103,9 +103,14 @@ export class OpenAIRealtimeAdapter implements RealtimeTranslatorAdapter {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
 
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (options.apiKey?.trim()) {
+      headers["x-openai-api-key"] = options.apiKey.trim();
+    }
+
     const res = await fetch("/api/session/openai", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         sdp: offer.sdp,
         foreignLang: options.foreignLang,

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Settings2, Sparkles, WifiOff, Zap } from "lucide-react";
+import { ArrowLeftRight, KeyRound, Settings2, Sparkles, WifiOff, Zap } from "lucide-react";
 import type { EngineProvider } from "@/lib/providers/types";
 import type { ForeignLanguage } from "@/lib/prompts";
 
@@ -12,6 +12,7 @@ interface TopBarProps {
   onProviderChange: (next: EngineProvider) => void;
   onForeignLangToggle: () => void;
   onFaceToFaceOpen: () => void;
+  onApiKeyOpen: () => void;
   onSettingsOpen: () => void;
 }
 
@@ -23,11 +24,14 @@ export function TopBar({
   onProviderChange,
   onForeignLangToggle,
   onFaceToFaceOpen,
+  onApiKeyOpen,
   onSettingsOpen,
 }: TopBarProps) {
+  const hasAnyKey = availableProviders.gemini || availableProviders.openai;
+
   return (
     <header className="w-full safe-top px-3 pb-2.5 border-b liquid-glass sticky top-0 z-30">
-      <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div className="max-w-2xl mx-auto flex items-center justify-between gap-1.5">
         {/* Dual Engine Switcher OR Offline Badge */}
         {isOffline ? (
           <div className="px-3 py-1.5 rounded-full bg-[var(--fx-tint)] border border-[var(--fx-border)] text-[var(--fx-accent)] text-sm font-extrabold flex items-center gap-1.5">
@@ -43,8 +47,8 @@ export function TopBar({
             <button
               type="button"
               onClick={() => onProviderChange("gemini")}
-              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 transition-all ${
-                provider === "gemini"
+              className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 transition-all ${
+                provider === "gemini" && availableProviders.gemini
                   ? "bg-[var(--ko-accent)] text-white shadow-sm"
                   : availableProviders.gemini
                   ? "text-[var(--text-secondary)]"
@@ -57,8 +61,8 @@ export function TopBar({
             <button
               type="button"
               onClick={() => onProviderChange("openai")}
-              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 transition-all ${
-                provider === "openai"
+              className={`px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-1 transition-all ${
+                provider === "openai" && availableProviders.openai
                   ? "bg-[var(--text-primary)] text-[var(--bg-surface)] shadow-sm"
                   : availableProviders.openai
                   ? "text-[var(--text-secondary)]"
@@ -75,23 +79,40 @@ export function TopBar({
         <button
           type="button"
           onClick={onForeignLangToggle}
-          className="px-3.5 py-1.5 rounded-full bg-[var(--fx-tint)] border border-[var(--fx-border)] text-[var(--fx-accent)] font-extrabold text-sm flex items-center gap-1.5 active:scale-95 transition-transform shadow-xs"
+          className="px-3 py-1.5 rounded-full bg-[var(--fx-tint)] border border-[var(--fx-border)] text-[var(--fx-accent)] font-extrabold text-xs sm:text-sm flex items-center gap-1 active:scale-95 transition-transform shadow-xs"
           title="출력 외국어 전환 (베트남어 ↔ 영어)"
         >
           <span>{foreignLang === "vi" ? "🇻🇳" : "🇺🇸"}</span>
           <span>{foreignLang === "vi" ? "베트남어" : "영어"}</span>
         </button>
 
-        {/* Face-to-Face & Settings */}
-        <div className="flex items-center gap-1.5">
+        {/* Key, Face-to-Face & Settings */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onApiKeyOpen}
+            aria-label="API 키 설정"
+            title="API 키 입력 및 관리"
+            className={`h-9 px-2.5 rounded-full border font-extrabold text-xs flex items-center gap-1 active:scale-95 transition-transform shadow-xs ${
+              hasAnyKey
+                ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
+                : "bg-[var(--ko-accent)] border-transparent text-white animate-pulse"
+            }`}
+          >
+            <KeyRound className="w-4 h-4" />
+            {!hasAnyKey && <span>키 입력</span>}
+          </button>
+
           <button
             type="button"
             onClick={onFaceToFaceOpen}
-            className="h-9 px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-extrabold text-xs sm:text-sm flex items-center gap-1.5 active:scale-95 transition-transform shadow-xs"
+            aria-label="마주보기 대면 모드"
+            className="h-9 px-2.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-extrabold text-xs sm:text-sm flex items-center gap-1 active:scale-95 transition-transform shadow-xs"
           >
             <ArrowLeftRight className="w-4 h-4 text-[var(--ko-accent)]" />
             <span className="hidden sm:inline">마주보기</span>
           </button>
+
           <button
             type="button"
             onClick={onSettingsOpen}

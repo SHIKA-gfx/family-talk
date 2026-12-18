@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { consumeDailySessionQuota, isAuthenticated } from "@/lib/auth";
+import { consumeDailySessionQuota, isAuthenticated, resolveOpenAIKey } from "@/lib/auth";
 import {
   buildRealtimeInterpreterPrompt,
   type ForeignLanguage,
@@ -11,11 +11,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = resolveOpenAIKey(req);
   if (!apiKey) {
     return NextResponse.json(
-      { error: "OpenAI API 키가 설정되지 않았습니다. Gemini 엔진을 선택하거나 .env.local을 확인해 주세요." },
-      { status: 503 }
+      { error: "OpenAI API 키가 입력되지 않았어요. 상단 🔑 키 설정에서 입력해 주세요." },
+      { status: 400 }
     );
   }
 
@@ -90,7 +90,13 @@ export async function POST(req: Request) {
     if (!openaiRes.ok) {
       const detail = await openaiRes.text();
       return NextResponse.json(
-        { error: "OpenAI 실시간 연결에 실패했습니다.", detail: detail.slice(0, 300) },
+        {
+          error:
+            openaiRes.status === 401
+              ? "OpenAI API 키가 올바르지 않거나 크레딧이 부족합니다."
+              : "OpenAI 실시간 연결에 실패했습니다.",
+          detail: detail.slice(0, 300),
+        },
         { status: openaiRes.status }
       );
     }

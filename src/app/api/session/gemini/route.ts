@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { consumeDailySessionQuota, isAuthenticated } from "@/lib/auth";
+import { consumeDailySessionQuota, isAuthenticated, resolveGeminiKey } from "@/lib/auth";
 
-export async function POST() {
+export async function POST(req: Request) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = resolveGeminiKey(req);
   if (!apiKey) {
     return NextResponse.json(
-      { error: "Gemini API 키가 설정되지 않았습니다. OpenAI 엔진을 선택하거나 .env.local을 확인해 주세요." },
-      { status: 503 }
+      { error: "Gemini API 키가 입력되지 않았어요. 상단 🔑 키 설정에서 입력해 주세요." },
+      { status: 400 }
     );
   }
 
@@ -55,9 +55,15 @@ export async function POST() {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
+    const isKeyInvalid = message.includes("API_KEY_INVALID") || message.includes("401") || message.includes("403");
     return NextResponse.json(
-      { error: "Gemini 임시 토큰 발급 중 오류가 발생했습니다.", detail: message },
-      { status: 500 }
+      {
+        error: isKeyInvalid
+          ? "Gemini API 키가 올바르지 않거나 권한이 없습니다."
+          : "Gemini 임시 토큰 발급 중 오류가 발생했습니다.",
+        detail: message,
+      },
+      { status: isKeyInvalid ? 401 : 500 }
     );
   }
 }

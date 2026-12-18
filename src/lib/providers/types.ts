@@ -26,6 +26,7 @@ export interface AdapterConnectOptions {
   speechRate: SpeechRate;
   openaiQuality: OpenAIQuality;
   directionHint?: TurnDirection;
+  apiKey?: string;
 }
 
 export interface AdapterCallbacks {

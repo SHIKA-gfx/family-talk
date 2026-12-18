@@ -41,7 +41,12 @@ export class GeminiLiveAdapter implements RealtimeTranslatorAdapter {
 
     callbacks.onStateChange("connecting");
 
-    const tokenRes = await fetch("/api/session/gemini", { method: "POST" });
+    const headers: Record<string, string> = {};
+    if (options.apiKey?.trim()) {
+      headers["x-gemini-api-key"] = options.apiKey.trim();
+    }
+
+    const tokenRes = await fetch("/api/session/gemini", { method: "POST", headers });
     if (!tokenRes.ok) {
       const errData = (await tokenRes.json().catch(() => ({}))) as { error?: string };
       stopMediaStream(stream);

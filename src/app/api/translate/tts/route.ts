@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Modality } from "@google/genai";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, resolveGeminiKey } from "@/lib/auth";
 import { pcm16ToWavBuffer } from "@/lib/audio/wav";
 import type { SpeechRate } from "@/lib/prompts";
 
@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = resolveGeminiKey(req);
   if (!apiKey) {
     return NextResponse.json({ error: "TTS fallback required" }, { status: 503 });
   }
@@ -46,9 +46,7 @@ export async function POST(req: Request) {
       },
     });
 
-    const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find(
-      (p) => p.inlineData?.data
-    );
+    const audioPart = ttsResp.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
     if (!audioPart?.inlineData?.data) {
       return NextResponse.json({ error: "음성 데이터가 생성되지 않았습니다." }, { status: 502 });
     }

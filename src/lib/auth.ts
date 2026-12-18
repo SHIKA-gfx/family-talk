@@ -4,15 +4,20 @@ import { cookies } from "next/headers";
 export const SESSION_COOKIE_NAME = "ft_family_session";
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
 
+export function isPinProtectionEnabled(): boolean {
+  return Boolean(process.env.FAMILY_PIN?.trim());
+}
+
 function getAuthSecret(): string {
   return process.env.AUTH_SECRET || process.env.FAMILY_PIN || "dev-family-talk-secret";
 }
 
 function getExpectedPin(): string {
-  return (process.env.FAMILY_PIN || "1234").trim();
+  return (process.env.FAMILY_PIN || "").trim();
 }
 
 export function verifyPin(inputPin: string): boolean {
+  if (!isPinProtectionEnabled()) return true;
   const expected = Buffer.from(getExpectedPin(), "utf8");
   const actual = Buffer.from(inputPin.trim(), "utf8");
   if (expected.length !== actual.length) return false;
@@ -30,6 +35,7 @@ export function createSessionToken(): string {
 }
 
 export function verifySessionToken(token: string | undefined): boolean {
+  if (!isPinProtectionEnabled()) return true;
   if (!token) return false;
   const dotIdx = token.lastIndexOf(".");
   if (dotIdx === -1) return false;
@@ -53,6 +59,7 @@ export function verifySessionToken(token: string | undefined): boolean {
 }
 
 export async function isAuthenticated(): Promise<boolean> {
+  if (!isPinProtectionEnabled()) return true;
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);
@@ -63,6 +70,21 @@ export function getAvailableProviders() {
     gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
   };
+}
+
+/**
+ * Resolves user-supplied BYOK header first, then falls back to server env var.
+ */
+export function resolveGeminiKey(req: Request): string {
+  const headerKey = req.headers.get("x-gemini-api-key")?.trim();
+  if (headerKey) return headerKey;
+  return process.env.GEMINI_API_KEY?.trim() || "";
+}
+
+export function resolveOpenAIKey(req: Request): string {
+  const headerKey = req.headers.get("x-openai-api-key")?.trim();
+  if (headerKey) return headerKey;
+  return process.env.OPENAI_API_KEY?.trim() || "";
 }
 
 export const SESSION_COOKIE_OPTIONS = {
@@ -85,7 +107,6 @@ export function consumeDailySessionQuota(): { allowed: boolean; remaining: numbe
   }
   const next = current + 1;
   dailyCounter.set(todayKey, next);
-  // Clean stale date keys
   for (const key of dailyCounter.keys()) {
     if (key !== todayKey) dailyCounter.delete(key);
   }

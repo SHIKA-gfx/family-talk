@@ -2,31 +2,24 @@
 
 iPhone 17 Pro · iPhone Duo(폴더블)에서 부모님이 바로 사용할 수 있는 한·베·영 실시간 음성 통역 웹앱입니다.
 
-## 주요 기능 (MVP)
-- **실시간 음성 통역 (Primary):** 한↔베·영 자동 감지 양방향 스트리밍
-- **듀얼 엔진 전환:** Gemini (`gemini-4-live`) ↔ OpenAI (`gpt-realtime-2.1-mini` / `2.1`) 상단 원탭 전환 + 장애 시 원탭 Failover
-- **눌러서 통역 (PTT + 약전파 HTTP 안전 모드):** 시끄러운 야시장·식당용 Tap-to-Talk 2버튼 (`🇰🇷 한국어 말하기` / `🇻🇳·🇺🇸 상대방 듣기`) 및 약전파 HTTP 폴백(`gemini-3.8-flash` + `gemini-3.8-flash-lite-tts`)
-- **iPhone Duo 특화 대면 분할 모드 (`🔄 마주보기`):** 180° 회전 분할 화면 + 현지어 상태 안내
-- **크게 보기 모달 (`⛶ 크게보기`) & 다시 듣기 (`🔊`):** 야시장·택시용 `44~56px` 플래시카드
-- **보안·비용 안전장치:** 가족 4자리 PIN 쿠키 인증(30일), Ephemeral Token 클라이언트 직결, 5분 자동 종료, 백그라운드 자동 정지, 일일 세션 상한
+## 주요 기능
+- **단일 키 BYOK (Bring Your Own Key):** Gemini 또는 OpenAI 중 **원하는 API 키 1개만** 웹사이트에서 입력하면 즉시 모든 기능(실시간·버튼·약전파 폴백)이 동작합니다. 발급 사이트 바로가기 + 원탭 붙여넣기 + 연결 테스트 + 브라우저 자동 저장 지원.
+- **실시간 음성 통역 (Primary):** 한↔베·영 자동 감지 양방향 스트리밍 + 상태 반응형 Voice Orb.
+- **눌러서 통역 (PTT + 약전파 HTTP 폴백):** 시끄러운 야시장·식당용 Tap-to-Talk 2버튼.
+- **오프라인 3층 생존 스위트:** 네트워크 자동 감지, 나트랑 필수 회화 40+(한글 발음), 조합형 주문 빌더, VND↔KRW 환산·흥정 카드, 즐겨찾기(★)·과거 번역 통합 검색.
+- **iPhone Duo 특화 대면 분할 (`🔄 마주보기`):** 180° 마주보기 ↔ 0° 나란히 전환 + 현지어 상태 안내.
+- **Papago·Apple Translate UX:** `[🔊 다시 듣기]` 2단계 속도(1회 보통 → 2회 🐢 느리게), `44~56px` 크게 보기 모달, 어르신 큰 글씨 모드.
 
-## 빠른 시작 (로컬 실행)
+## 초간단 배포 (Vercel — 환경변수 없이 0-Config 배포 가능!)
+1. 이 폴더를 GitHub 저장소에 push
+2. [Vercel](https://vercel.com)에서 저장소 import → **환경변수 없이 바로 Deploy** 가능!
+   - *(가족 전용 PIN 잠금을 원할 때만 `FAMILY_PIN`, `AUTH_SECRET`을 Vercel Environment Variables에 추가)*
+3. 배포된 HTTPS URL을 iPhone 17 Pro / iPhone Duo의 Safari로 접속
+4. 첫 화면의 **AI API 키 설정**에서 Google AI Studio 또는 OpenAI 링크를 눌러 키 복사 → 붙여넣기 → 저장
+5. Safari 하단 **공유 → 홈 화면에 추가**로 앱처럼 설치
 
-1. 환경변수 파일 생성:
-   ```powershell
-   Copy-Item .env.example .env.local
-   ```
-2. `.env.local`에 `FAMILY_PIN`, `AUTH_SECRET`, 그리고 `GEMINI_API_KEY` / `OPENAI_API_KEY` 중 하나 이상을 입력합니다. (둘 다 넣으면 앱에서 실시간 스위칭 가능)
-3. 개발 서버 실행:
-   ```powershell
-   npm run dev
-   ```
-4. 브라우저에서 `http://localhost:3000` 접속.
-
-## iPhone 실기기 테스트 & 배포 (필수: HTTPS)
-iOS Safari는 `https://` 환경에서만 마이크(`getUserMedia`)를 허용합니다.
-
-1. GitHub 비공개 저장소에 이 폴더를 push
-2. [Vercel](https://vercel.com)에서 저장소 import → Environment Variables에 `.env.local` 값 입력 → Deploy
-3. 부모님 iPhone 17 Pro / iPhone Duo의 Safari에서 배포 URL 접속 → 가족 PIN 입력
-4. Safari 하단 **공유 버튼 → 홈 화면에 추가**로 앱 설치
+## 로컬 개발 실행
+```powershell
+npm run dev
+```
+`http://localhost:3000` 접속 후 웹사이트에서 바로 API 키를 입력해 테스트할 수 있습니다.
